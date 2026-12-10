@@ -1,26 +1,273 @@
 @import "tailwindcss";
 
+/*
+  Tokens de Kitchen — copiados de Figma (página "Sistema", colección "Kitchen", modos Claro/Oscuro).
+  Si cambias un valor aquí, cámbialo también en Figma.
+
+  Figma               → clase de Tailwind
+  bg/canvas|surface|sunken → bg-canvas, bg-surface, bg-sunken
+  border/default|strong    → border-line, border-line-strong
+  text/primary|secondary|tertiary|on-brand → text-fg, text-fg-secondary, text-fg-tertiary, text-on-brand
+  brand/default|hover|soft → bg-brand, bg-brand-hover, bg-brand-soft (y text-brand…)
+  status/ok|warn|danger|info (+ -soft) → text-ok, bg-ok-soft, …
+  space/1…8 (4–32 px)      → p-1…p-8, gap-1…gap-8 (escala por defecto de 4 px)
+  radius/sm|md|lg|xl|full  → rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-full
+  Estilos de texto         → text-large-title, text-title-1, …, text-caption, text-data-lg, text-data-md
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --k-canvas: #f2f2f7;
+  --k-surface: #ffffff;
+  --k-sunken: #ededf0;
+  --k-line: #e3e3e8;
+  --k-line-strong: #c6c6c8;
+  --k-fg: #1c1c1e;
+  --k-fg-secondary: #6c6c70;
+  --k-fg-tertiary: #8e8e93;
+  --k-on-brand: #ffffff;
+  --k-brand: #12735e;
+  --k-brand-hover: #0d5e4d;
+  --k-brand-soft: #e2f2ee;
+  --k-ok: #248a3d;
+  --k-ok-soft: #e3f4e7;
+  --k-warn: #b35500;
+  --k-warn-soft: #fff1e0;
+  --k-danger: #d70015;
+  --k-danger-soft: #ffe5e7;
+  --k-info: #0066cc;
+  --k-info-soft: #e3effc;
+  --k-dim: rgb(0 0 0 / 0.32);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* Oscuro: sigue al sistema, salvo que la app fije data-theme="light". */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --k-canvas: #000000;
+    --k-surface: #1c1c1e;
+    --k-sunken: #2c2c2e;
+    --k-line: #38383a;
+    --k-line-strong: #48484a;
+    --k-fg: #ffffff;
+    --k-fg-secondary: #aeaeb2;
+    --k-fg-tertiary: #8e8e93;
+    --k-on-brand: #00261d; /* Antes #ffffff (2:1 sobre #3ccba6); corregido también en Figma. */
+    --k-brand: #3ccba6;
+    --k-brand-hover: #5fd8b8;
+    --k-brand-soft: #12352e;
+    --k-ok: #30d158;
+    --k-ok-soft: #0f3318;
+    --k-warn: #ff9f0a;
+    --k-warn-soft: #3a2508;
+    --k-danger: #ff453a;
+    --k-danger-soft: #3d1214;
+    --k-info: #0a84ff;
+    --k-info-soft: #0b2a4a;
+    --k-dim: rgb(0 0 0 / 0.48);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --k-canvas: #000000;
+  --k-surface: #1c1c1e;
+  --k-sunken: #2c2c2e;
+  --k-line: #38383a;
+  --k-line-strong: #48484a;
+  --k-fg: #ffffff;
+  --k-fg-secondary: #aeaeb2;
+  --k-fg-tertiary: #8e8e93;
+  --k-on-brand: #00261d; /* Antes #ffffff (2:1 sobre #3ccba6); corregido también en Figma. */
+  --k-brand: #3ccba6;
+  --k-brand-hover: #5fd8b8;
+  --k-brand-soft: #12352e;
+  --k-ok: #30d158;
+  --k-ok-soft: #0f3318;
+  --k-warn: #ff9f0a;
+  --k-warn-soft: #3a2508;
+  --k-danger: #ff453a;
+  --k-danger-soft: #3d1214;
+  --k-info: #0a84ff;
+  --k-info-soft: #0b2a4a;
+  --k-dim: rgb(0 0 0 / 0.48);
+}
+
+/* `dark:` funciona igual con el sistema o con data-theme. Casi nunca hace falta: los tokens ya cambian solos. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+@theme inline {
+  /* Solo los colores del sistema: así no se cuelan grises o azules sueltos. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-canvas: var(--k-canvas);
+  --color-surface: var(--k-surface);
+  --color-sunken: var(--k-sunken);
+  --color-line: var(--k-line);
+  --color-line-strong: var(--k-line-strong);
+  --color-fg: var(--k-fg);
+  --color-fg-secondary: var(--k-fg-secondary);
+  --color-fg-tertiary: var(--k-fg-tertiary);
+  --color-on-brand: var(--k-on-brand);
+  --color-brand: var(--k-brand);
+  --color-brand-hover: var(--k-brand-hover);
+  --color-brand-soft: var(--k-brand-soft);
+  --color-ok: var(--k-ok);
+  --color-ok-soft: var(--k-ok-soft);
+  --color-warn: var(--k-warn);
+  --color-warn-soft: var(--k-warn-soft);
+  --color-danger: var(--k-danger);
+  --color-danger-soft: var(--k-danger-soft);
+  --color-info: var(--k-info);
+  --color-info-soft: var(--k-info-soft);
+  --color-dim: var(--k-dim);
+}
+
+@theme {
+  /* En Figma se usa Inter porque SF Pro no se mide ahí; en la app, la fuente del sistema (SF Pro en Apple, Roboto en Android). */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* Estilos de texto de Figma: cada clase trae tamaño, interlineado, espaciado y peso. */
+  --text-*: initial;
+  --text-large-title: 34px;
+  --text-large-title--line-height: 41px;
+  --text-large-title--letter-spacing: -0.022em;
+  --text-large-title--font-weight: 700;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 34px;
+  --text-title-1--letter-spacing: -0.022em;
+  --text-title-1--font-weight: 700;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-2--letter-spacing: -0.018em;
+  --text-title-2--font-weight: 700;
+  --text-title-3: 20px;
+  --text-title-3--line-height: 25px;
+  --text-title-3--letter-spacing: -0.018em;
+  --text-title-3--font-weight: 600;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-headline--letter-spacing: -0.012em;
+  --text-headline--font-weight: 600;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-body--letter-spacing: -0.012em;
+  --text-body--font-weight: 400;
+  --text-callout: 16px;
+  --text-callout--line-height: 21px;
+  --text-callout--letter-spacing: -0.012em;
+  --text-callout--font-weight: 400;
+  --text-subheadline: 15px;
+  --text-subheadline--line-height: 20px;
+  --text-subheadline--letter-spacing: -0.012em;
+  --text-subheadline--font-weight: 400;
+  --text-subheadline-strong: 15px;
+  --text-subheadline-strong--line-height: 20px;
+  --text-subheadline-strong--letter-spacing: -0.012em;
+  --text-subheadline-strong--font-weight: 600;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-footnote--letter-spacing: -0.004em;
+  --text-footnote--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--letter-spacing: -0.004em;
+  --text-caption--font-weight: 500;
+  --text-data-lg: 44px;
+  --text-data-lg--line-height: 48px;
+  --text-data-lg--letter-spacing: -0.022em;
+  --text-data-lg--font-weight: 600;
+  --text-data-md: 20px;
+  --text-data-md--line-height: 24px;
+  --text-data-md--letter-spacing: -0.018em;
+  --text-data-md--font-weight: 600;
+
+  /* Sombras de Figma: barra de pestañas flotante y hoja modal. */
+  --shadow-tabbar: 0 8px 24px rgb(0 0 0 / 0.12);
+  --shadow-sheet: 0 -4px 30px rgb(0 0 0 / 0.18);
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* PIN incorrecto */
+  --animate-sacudir: sacudir 0.4s var(--ease-out);
+  @keyframes sacudir {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sacudir {
+    animation: none;
+  }
+}
+
+/* Material translúcido (barra de pestañas, barra inferior): superficie con desenfoque de 24 px, como en Figma. */
+@utility material {
+  background-color: color-mix(in srgb, var(--k-surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--k-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Márgenes seguros del celular (notch y barra de inicio). Requieren viewport-fit=cover. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background-color: var(--color-brand-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
 }
