@@ -2,6 +2,16 @@ import "server-only";
 
 export { crearAdaptadorPrisma, esHostNeon } from "./adaptador";
 export {
+  extraerContextoRedDeHeaders,
+  obtenerContextoRed,
+  registrarAuditoria,
+} from "./auditoria";
+export type {
+  ClienteAuditoria,
+  ContextoRed,
+  EntradaAuditoria,
+} from "./auditoria";
+export {
   aplicarAislamientoEmpresa,
   crearExtensionEmpresa,
   dbEmpresa,

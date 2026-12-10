@@ -1,5 +1,5 @@
 import "server-only";
-import { dbEmpresa, Prisma, prisma } from "@/shared/db";
+import { dbEmpresa, Prisma, prisma, registrarAuditoria } from "@/shared/db";
 import { ErrorDominio } from "@/shared/kernel";
 import type {
   AjusteInventarioDTO,
@@ -570,19 +570,17 @@ export function crearAlmacenRepoPrisma(empresaId: string): AlmacenRepositorio {
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "ALMACEN_INGRESO",
-            entidad: "Lote",
-            entidadId: lote.id,
-            detalle: {
-              insumoId: datos.insumoId,
-              codigoLote: datos.codigoLote,
-              cantidad: datos.cantidad,
-              precioPendiente: datos.precioPendiente,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "ALMACEN_INGRESO",
+          entidad: "Lote",
+          entidadId: lote.id,
+          detalle: {
+            insumoId: datos.insumoId,
+            codigoLote: datos.codigoLote,
+            cantidad: datos.cantidad,
+            precioPendiente: datos.precioPendiente,
           },
         });
 
@@ -617,18 +615,16 @@ export function crearAlmacenRepoPrisma(empresaId: string): AlmacenRepositorio {
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "ALMACEN_PRECIO_COMPLETADO",
-            entidad: "Lote",
-            entidadId: lote.id,
-            detalle: {
-              precioTotal: datos.precioTotal,
-              precioUnitario: datos.precioUnitario,
-              comprobante: datos.comprobante,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "ALMACEN_PRECIO_COMPLETADO",
+          entidad: "Lote",
+          entidadId: lote.id,
+          detalle: {
+            precioTotal: datos.precioTotal,
+            precioUnitario: datos.precioUnitario,
+            comprobante: datos.comprobante,
           },
         });
 
@@ -686,24 +682,22 @@ export function crearAlmacenRepoPrisma(empresaId: string): AlmacenRepositorio {
           });
         }
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion:
-              datos.tipo === "PRODUCCION"
-                ? "ALMACEN_CONSUMO_PRODUCCION"
-                : "ALMACEN_SALIDA_FEFO",
-            entidad: "Insumo",
-            entidadId: datos.insumoId,
-            detalle: {
-              consumos: datos.consumos.map((c) => ({
-                loteId: c.loteId,
-                cantidad: c.cantidadConsumida,
-                costoUnitario: c.costoUnitario,
-              })),
-              referencia: datos.referencia,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion:
+            datos.tipo === "PRODUCCION"
+              ? "ALMACEN_CONSUMO_PRODUCCION"
+              : "ALMACEN_SALIDA_FEFO",
+          entidad: "Insumo",
+          entidadId: datos.insumoId,
+          detalle: {
+            consumos: datos.consumos.map((c) => ({
+              loteId: c.loteId,
+              cantidad: c.cantidadConsumida,
+              costoUnitario: c.costoUnitario,
+            })),
+            referencia: datos.referencia,
           },
         });
       });
@@ -816,21 +810,19 @@ export function crearAlmacenRepoPrisma(empresaId: string): AlmacenRepositorio {
           });
         }
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: datos.aplicarInmediatamente
-              ? "ALMACEN_AJUSTE_APLICADO"
-              : "ALMACEN_AJUSTE_SOLICITADO",
-            entidad: "AjusteInventario",
-            entidadId: ajuste.id,
-            detalle: {
-              insumoId: datos.insumoId,
-              diferencia: datos.diferencia,
-              porcentajeDiferencia: datos.porcentajeDiferencia,
-              requiereVistoBueno: datos.requiereVistoBueno,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: datos.aplicarInmediatamente
+            ? "ALMACEN_AJUSTE_APLICADO"
+            : "ALMACEN_AJUSTE_SOLICITADO",
+          entidad: "AjusteInventario",
+          entidadId: ajuste.id,
+          detalle: {
+            insumoId: datos.insumoId,
+            diferencia: datos.diferencia,
+            porcentajeDiferencia: datos.porcentajeDiferencia,
+            requiereVistoBueno: datos.requiereVistoBueno,
           },
         });
 
@@ -868,17 +860,15 @@ export function crearAlmacenRepoPrisma(empresaId: string): AlmacenRepositorio {
           });
         }
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: `ALMACEN_AJUSTE_${datos.decision}`,
-            entidad: "AjusteInventario",
-            entidadId: ajuste.id,
-            detalle: {
-              comentario: datos.comentario,
-              diferencia: ajuste.diferencia,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: `ALMACEN_AJUSTE_${datos.decision}`,
+          entidad: "AjusteInventario",
+          entidadId: ajuste.id,
+          detalle: {
+            comentario: datos.comentario,
+            diferencia: ajuste.diferencia,
           },
         });
 

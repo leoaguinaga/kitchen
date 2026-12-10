@@ -431,10 +431,13 @@ model Auditoria {
   entidad   String
   entidadId String   @map("entidad_id")
   detalle   Json?
+  ip        String?
+  userAgent String?  @map("user_agent")
   creadoEn  DateTime @default(now()) @map("creado_en")
 
   @@index([empresaId])
   @@index([empresaId, entidad, entidadId])
+  @@index([empresaId, accion, creadoEn])
   @@index([empresaId, creadoEn])
   @@map("auditoria")
 }

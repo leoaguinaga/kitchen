@@ -1,5 +1,5 @@
 import "server-only";
-import { dbEmpresa, Prisma, prisma } from "@/shared/db";
+import { dbEmpresa, Prisma, prisma, registrarAuditoria } from "@/shared/db";
 import type {
   CampoPlantillaDTO,
   CategoriaPlantilla,
@@ -309,18 +309,16 @@ export function crearRegistrosRepoPrisma(
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "EVIDENCIA_CONFIRMADA",
-            entidad: "Evidencia",
-            entidadId: ev.id,
-            detalle: {
-              storagePath: ev.storagePath,
-              sha256: ev.sha256,
-              tamanoBytes: ev.tamanoBytes,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "EVIDENCIA_CONFIRMADA",
+          entidad: "Evidencia",
+          entidadId: ev.id,
+          detalle: {
+            storagePath: ev.storagePath,
+            sha256: ev.sha256,
+            tamanoBytes: ev.tamanoBytes,
           },
         });
 
@@ -430,19 +428,17 @@ export function crearRegistrosRepoPrisma(
           });
         }
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "REGISTRO_FIRMADO",
-            entidad: "Registro",
-            entidadId: reg.id,
-            detalle: {
-              codigoVerificacion: reg.codigoVerificacion,
-              plantillaVersion: reg.plantillaVersion,
-              fueraDeRango: reg.fueraDeRango,
-              hash: datos.hash,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "REGISTRO_FIRMADO",
+          entidad: "Registro",
+          entidadId: reg.id,
+          detalle: {
+            codigoVerificacion: reg.codigoVerificacion,
+            plantillaVersion: reg.plantillaVersion,
+            fueraDeRango: reg.fueraDeRango,
+            hash: datos.hash,
           },
         });
 
@@ -544,19 +540,17 @@ export function crearRegistrosRepoPrisma(
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "REGISTRO_CORREGIDO",
-            entidad: "Registro",
-            entidadId: nuevo.id,
-            detalle: {
-              reemplazaAId: datos.registroOriginalId,
-              version: datos.nuevaVersion,
-              motivo: datos.motivo,
-              hash: datos.hash,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "REGISTRO_CORREGIDO",
+          entidad: "Registro",
+          entidadId: nuevo.id,
+          detalle: {
+            reemplazaAId: datos.registroOriginalId,
+            version: datos.nuevaVersion,
+            motivo: datos.motivo,
+            hash: datos.hash,
           },
         });
 
@@ -612,19 +606,17 @@ export function crearRegistrosRepoPrisma(
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "VISTO_BUENO_REGISTRADO",
-            entidad: "AccionCorrectiva",
-            entidadId: datos.accionCorrectivaId,
-            detalle: {
-              registroId: datos.registroId,
-              decision: datos.decision,
-              comentario: datos.comentario,
-              hash: datos.hash,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "VISTO_BUENO_REGISTRADO",
+          entidad: "AccionCorrectiva",
+          entidadId: datos.accionCorrectivaId,
+          detalle: {
+            registroId: datos.registroId,
+            decision: datos.decision,
+            comentario: datos.comentario,
+            hash: datos.hash,
           },
         });
       });

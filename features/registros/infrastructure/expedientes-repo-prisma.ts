@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { dbEmpresa, prisma } from "@/shared/db";
+import { dbEmpresa, prisma, registrarAuditoria } from "@/shared/db";
 import { env } from "@/shared/env";
 import { ErrorDominio, type Ctx } from "@/shared/kernel";
 import {
@@ -188,19 +188,17 @@ export async function generarYGuardarExpedientePdf(
       },
     });
 
-    await tx.auditoria.create({
-      data: {
-        empresaId: ctx.empresaId,
-        usuarioId: ctx.usuarioId,
-        accion: "EXPEDIENTE_GENERADO",
-        entidad: "Expediente",
-        entidadId: expedienteId,
-        detalle: {
-          rangoDesde: input.desde,
-          rangoHasta: input.hasta,
-          totalRegistros: registrosPdf.length,
-          sha256,
-        },
+    await registrarAuditoria(tx, {
+      empresaId: ctx.empresaId,
+      usuarioId: ctx.usuarioId,
+      accion: "EXPEDIENTE_GENERADO",
+      entidad: "Expediente",
+      entidadId: expedienteId,
+      detalle: {
+        rangoDesde: input.desde,
+        rangoHasta: input.hasta,
+        totalRegistros: registrosPdf.length,
+        sha256,
       },
     });
   });
@@ -224,6 +222,19 @@ export async function obtenerUrlDescargaExpediente(
     where: { id: expedienteId },
   });
   if (!exp) return null;
+
+  await registrarAuditoria(prisma, {
+    empresaId: ctx.empresaId,
+    usuarioId: ctx.usuarioId,
+    accion: "EXPEDIENTE_DESCARGADO",
+    entidad: "Expediente",
+    entidadId: exp.id,
+    detalle: {
+      rangoDesde: exp.rangoDesde,
+      rangoHasta: exp.rangoHasta,
+      totalRegistros: exp.totalRegistros,
+    },
+  });
 
   const url = await crearUrlFirmadaLecturaR2({
     key: exp.storagePath,

@@ -1,6 +1,6 @@
 import "server-only";
 import type { UnidadInsumo } from "@/features/almacen";
-import { dbEmpresa, Prisma, prisma } from "@/shared/db";
+import { dbEmpresa, Prisma, prisma, registrarAuditoria } from "@/shared/db";
 import { ErrorDominio } from "@/shared/kernel";
 import type { OrdenProduccionDTO } from "../api/tipos";
 import type { RecetasRepositorio } from "../application/puertos";
@@ -261,20 +261,18 @@ export function crearRecetasRepoPrisma(empresaId: string): RecetasRepositorio {
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.usuarioId,
-            accion: "PRODUCCION_CONFIRMADA",
-            entidad: "OrdenProduccion",
-            entidadId: orden.id,
-            detalle: {
-              codigo: orden.codigo,
-              recetaId: datos.recetaId,
-              cantidadProducida: datos.cantidadProducida,
-              costoTeoricoTotal: datos.costoTeoricoTotal,
-              costoRealTotal: datos.costoRealTotal,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.usuarioId,
+          accion: "PRODUCCION_CONFIRMADA",
+          entidad: "OrdenProduccion",
+          entidadId: orden.id,
+          detalle: {
+            codigo: orden.codigo,
+            recetaId: datos.recetaId,
+            cantidadProducida: datos.cantidadProducida,
+            costoTeoricoTotal: datos.costoTeoricoTotal,
+            costoRealTotal: datos.costoRealTotal,
           },
         });
 

@@ -384,7 +384,11 @@ export async function crearArea(
       ? input.descripcion.trim()
       : null;
 
-  return deps.repo.crearArea({ nombre, descripcion });
+  return deps.repo.crearArea({
+    actorUsuarioId: ctx.usuarioId,
+    nombre,
+    descripcion,
+  });
 }
 
 export async function actualizarArea(
@@ -410,6 +414,7 @@ export async function actualizarArea(
       : null;
 
   return deps.repo.actualizarArea({
+    actorUsuarioId: ctx.usuarioId,
     areaId: input.areaId,
     nombre,
     descripcion,
@@ -440,6 +445,7 @@ export async function crearEquipo(
     input.codigo && input.codigo.trim() !== "" ? input.codigo.trim() : null;
 
   return deps.repo.crearEquipo({
+    actorUsuarioId: ctx.usuarioId,
     nombre,
     codigo,
     tipo: input.tipo,
@@ -477,6 +483,7 @@ export async function actualizarEquipo(
     input.codigo && input.codigo.trim() !== "" ? input.codigo.trim() : null;
 
   return deps.repo.actualizarEquipo({
+    actorUsuarioId: ctx.usuarioId,
     equipoId: input.equipoId,
     nombre,
     codigo,

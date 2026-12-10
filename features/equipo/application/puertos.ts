@@ -96,10 +96,12 @@ export interface EquipoRepositorio {
   listarAreas(): Promise<AreaDTO[]>;
   obtenerArea(areaId: string): Promise<AreaDTO | null>;
   crearArea(datos: {
+    readonly actorUsuarioId: string;
     readonly nombre: string;
     readonly descripcion: string | null;
   }): Promise<AreaDTO>;
   actualizarArea(datos: {
+    readonly actorUsuarioId: string;
     readonly areaId: string;
     readonly nombre: string;
     readonly descripcion: string | null;
@@ -112,6 +114,7 @@ export interface EquipoRepositorio {
   }): Promise<EquipoDTO[]>;
   obtenerEquipo(equipoId: string): Promise<EquipoDTO | null>;
   crearEquipo(datos: {
+    readonly actorUsuarioId: string;
     readonly nombre: string;
     readonly codigo: string | null;
     readonly tipo: TipoEquipo;
@@ -120,6 +123,7 @@ export interface EquipoRepositorio {
     readonly tMax: number;
   }): Promise<EquipoDTO>;
   actualizarEquipo(datos: {
+    readonly actorUsuarioId: string;
     readonly equipoId: string;
     readonly nombre: string;
     readonly codigo: string | null;

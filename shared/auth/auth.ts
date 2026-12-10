@@ -4,7 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
-import { prisma } from "@/shared/db";
+import { obtenerContextoRed, prisma, registrarAuditoria } from "@/shared/db";
 import { env } from "@/shared/env";
 
 function obtenerOrigenesConfiables(): string[] {
@@ -41,6 +41,7 @@ export const auth = betterAuth({
           const usuario = await prisma.user.findUnique({
             where: { id: session.userId },
             select: {
+              empresaId: true,
               activo: true,
               banned: true,
               empresa: { select: { activa: true } },
@@ -53,6 +54,30 @@ export const auth = betterAuth({
             usuario.banned ||
             !usuario.empresa.activa
           ) {
+            if (usuario) {
+              try {
+                const red = await obtenerContextoRed();
+                await registrarAuditoria(prisma, {
+                  empresaId: usuario.empresaId,
+                  usuarioId: session.userId,
+                  accion: "SESION_BLOQUEADA",
+                  entidad: "Usuario",
+                  entidadId: session.userId,
+                  ip: session.ipAddress ?? red.ip,
+                  userAgent: session.userAgent ?? red.userAgent,
+                  detalle: {
+                    motivo: !usuario.empresa.activa
+                      ? "EMPRESA_INACTIVA"
+                      : "USUARIO_DESACTIVADO",
+                    ...(red.pais ? { pais: red.pais } : {}),
+                    ...(red.ciudad ? { ciudad: red.ciudad } : {}),
+                  },
+                });
+              } catch {
+                // No ocultar el 403 si falla la bitácora
+              }
+            }
+
             throw new APIError("FORBIDDEN", {
               code: "BANNED_USER",
               message: "Tu usuario está desactivado.",
@@ -62,10 +87,77 @@ export const auth = betterAuth({
           return { data: session };
         },
         async after(session) {
-          await prisma.user.update({
+          const red = await obtenerContextoRed();
+          const actualizado = await prisma.user.update({
             where: { id: session.userId },
             data: { ultimoIngresoEn: session.createdAt ?? new Date() },
+            select: { empresaId: true },
           });
+
+          await registrarAuditoria(prisma, {
+            empresaId: actualizado.empresaId,
+            usuarioId: session.userId,
+            accion: "SESION_INICIADA",
+            entidad: "Sesion",
+            entidadId: session.id,
+            ip: session.ipAddress ?? red.ip,
+            userAgent: session.userAgent ?? red.userAgent,
+            detalle: {
+              ...(red.pais ? { pais: red.pais } : {}),
+              ...(red.ciudad ? { ciudad: red.ciudad } : {}),
+            },
+          });
+        },
+      },
+      delete: {
+        async before(session) {
+          try {
+            const usuario = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { empresaId: true },
+            });
+            if (usuario) {
+              const red = await obtenerContextoRed();
+              await registrarAuditoria(prisma, {
+                empresaId: usuario.empresaId,
+                usuarioId: session.userId,
+                accion: "SESION_CERRADA",
+                entidad: "Sesion",
+                entidadId: session.id,
+                ip: red.ip ?? session.ipAddress ?? null,
+                userAgent: red.userAgent ?? session.userAgent ?? null,
+                detalle: {},
+              });
+            }
+          } catch {
+            // No bloquear el cierre de sesión
+          }
+          return true;
+        },
+      },
+    },
+    account: {
+      update: {
+        async after(account) {
+          if (account.providerId !== "credential") return;
+          try {
+            const usuario = await prisma.user.findUnique({
+              where: { id: account.userId },
+              select: { empresaId: true },
+            });
+            if (usuario) {
+              await registrarAuditoria(prisma, {
+                empresaId: usuario.empresaId,
+                usuarioId: account.userId,
+                accion: "CONTRASENA_ACTUALIZADA",
+                entidad: "Usuario",
+                entidadId: account.userId,
+                detalle: { origen: "better_auth" },
+              });
+            }
+          } catch {
+            // No romper la actualización de cuenta
+          }
         },
       },
     },

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { dbEmpresa, Prisma, prisma } from "@/shared/db";
+import { dbEmpresa, Prisma, prisma, registrarAuditoria } from "@/shared/db";
 import { ErrorDominio, type Rol } from "@/shared/kernel";
 import type {
   AreaDTO,
@@ -245,17 +245,15 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
             },
           });
 
-          await tx.auditoria.create({
-            data: {
-              empresaId,
-              usuarioId: datos.actorUsuarioId,
-              accion: "USUARIO_CREADO",
-              entidad: "Usuario",
-              entidadId: user.id,
-              detalle: {
-                rol: datos.rol,
-                dni: datos.dni,
-              },
+          await registrarAuditoria(tx, {
+            empresaId,
+            usuarioId: datos.actorUsuarioId,
+            accion: "USUARIO_CREADO",
+            entidad: "Usuario",
+            entidadId: user.id,
+            detalle: {
+              rol: datos.rol,
+              dni: datos.dni,
             },
           });
 
@@ -306,19 +304,17 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
             sesionesRevocadas = borradas.count;
           }
 
-          await tx.auditoria.create({
-            data: {
-              empresaId,
-              usuarioId: datos.actorUsuarioId,
-              accion: "USUARIO_ACTUALIZADO",
-              entidad: "Usuario",
-              entidadId: persona.id,
-              detalle: {
-                rol: datos.rol,
-                ...(datos.activo !== undefined
-                  ? { activo: datos.activo, sesionesRevocadas }
-                  : {}),
-              },
+          await registrarAuditoria(tx, {
+            empresaId,
+            usuarioId: datos.actorUsuarioId,
+            accion: "USUARIO_ACTUALIZADO",
+            entidad: "Usuario",
+            entidadId: persona.id,
+            detalle: {
+              rol: datos.rol,
+              ...(datos.activo !== undefined
+                ? { activo: datos.activo, sesionesRevocadas }
+                : {}),
             },
           });
 
@@ -356,17 +352,15 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
           sesionesRevocadas = borradas.count;
         }
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.actorUsuarioId,
-            accion: datos.activo ? "USUARIO_REACTIVADO" : "USUARIO_DESACTIVADO",
-            entidad: "Usuario",
-            entidadId: persona.id,
-            detalle: {
-              activo: datos.activo,
-              sesionesRevocadas,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.actorUsuarioId,
+          accion: datos.activo ? "USUARIO_REACTIVADO" : "USUARIO_DESACTIVADO",
+          entidad: "Usuario",
+          entidadId: persona.id,
+          detalle: {
+            activo: datos.activo,
+            sesionesRevocadas,
           },
         });
       });
@@ -427,19 +421,17 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
           where: { userId: persona.id },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: datos.actorUsuarioId,
-            accion: "ACCESO_RESTABLECIDO",
-            entidad: "Usuario",
-            entidadId: persona.id,
-            detalle: {
-              contrasenaRestablecida: Boolean(datos.passwordHash),
-              pinReiniciado: datos.reiniciarPin,
-              pinDesbloqueado: datos.desbloquearPin,
-              sesionesRevocadas: borradas.count,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: datos.actorUsuarioId,
+          accion: "ACCESO_RESTABLECIDO",
+          entidad: "Usuario",
+          entidadId: persona.id,
+          detalle: {
+            contrasenaRestablecida: Boolean(datos.passwordHash),
+            pinReiniciado: datos.reiniciarPin,
+            pinDesbloqueado: datos.desbloquearPin,
+            sesionesRevocadas: borradas.count,
           },
         });
 
@@ -530,18 +522,16 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: persona.id,
-            accion: "PRIMER_INGRESO_COMPLETADO",
-            entidad: "Usuario",
-            entidadId: persona.id,
-            detalle: {
-              contrasenaActualizada: datos.passwordHash !== undefined,
-              pinActualizado: datos.pinHash !== undefined,
-              consentimientoRegistrado: consentimientoNuevo,
-            },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: persona.id,
+          accion: "PRIMER_INGRESO_COMPLETADO",
+          entidad: "Usuario",
+          entidadId: persona.id,
+          detalle: {
+            contrasenaActualizada: datos.passwordHash !== undefined,
+            pinActualizado: datos.pinHash !== undefined,
+            consentimientoRegistrado: consentimientoNuevo,
           },
         });
       });
@@ -571,12 +561,32 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
     },
 
     async registrarFalloPin(usuarioId, intentos, bloqueadoHasta) {
-      await db.user.update({
+      const persona = await db.user.findUnique({
         where: { id: usuarioId },
-        data: {
-          pinIntentosFallidos: intentos,
-          pinBloqueadoHasta: bloqueadoHasta,
-        },
+        select: { id: true },
+      });
+      if (!persona) return;
+
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: persona.id, empresaId },
+          data: {
+            pinIntentosFallidos: intentos,
+            pinBloqueadoHasta: bloqueadoHasta,
+          },
+        });
+
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: persona.id,
+          accion: bloqueadoHasta ? "PIN_BLOQUEADO" : "PIN_FALLIDO",
+          entidad: "Usuario",
+          entidadId: persona.id,
+          detalle: {
+            intentosFallidos: intentos,
+            bloqueadoHasta: bloqueadoHasta?.toISOString() ?? null,
+          },
+        });
       });
     },
 
@@ -606,15 +616,13 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
           },
         });
 
-        await tx.auditoria.create({
-          data: {
-            empresaId,
-            usuarioId: persona.id,
-            accion: "PIN_ACTUALIZADO",
-            entidad: "Usuario",
-            entidadId: persona.id,
-            detalle: {},
-          },
+        await registrarAuditoria(tx, {
+          empresaId,
+          usuarioId: persona.id,
+          accion: "PIN_ACTUALIZADO",
+          entidad: "Usuario",
+          entidadId: persona.id,
+          detalle: {},
         });
       });
     },
@@ -637,13 +645,26 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
 
     async crearArea(datos): Promise<AreaDTO> {
       try {
-        const creada = await db.area.create({
-          data: {
+        const creada = await prisma.$transaction(async (tx) => {
+          const area = await tx.area.create({
+            data: {
+              empresaId,
+              nombre: datos.nombre,
+              descripcion: datos.descripcion,
+            },
+            include: { _count: { select: { equipos: true } } },
+          });
+
+          await registrarAuditoria(tx, {
             empresaId,
-            nombre: datos.nombre,
-            descripcion: datos.descripcion,
-          },
-          include: { _count: { select: { equipos: true } } },
+            usuarioId: datos.actorUsuarioId,
+            accion: "AREA_CREADA",
+            entidad: "Area",
+            entidadId: area.id,
+            detalle: { nombre: area.nombre },
+          });
+
+          return area;
         });
         return mapArea(creada);
       } catch (error) {
@@ -652,15 +673,39 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
     },
 
     async actualizarArea(datos): Promise<AreaDTO> {
+      const previa = await db.area.findUnique({
+        where: { id: datos.areaId },
+        select: { id: true, nombre: true, activo: true },
+      });
+      if (!previa) {
+        throw ErrorDominio.noEncontrado("No se encontró el área seleccionada.");
+      }
+
       try {
-        const actualizada = await db.area.update({
-          where: { id: datos.areaId },
-          data: {
-            nombre: datos.nombre,
-            descripcion: datos.descripcion,
-            ...(datos.activo !== undefined ? { activo: datos.activo } : {}),
-          },
-          include: { _count: { select: { equipos: true } } },
+        const actualizada = await prisma.$transaction(async (tx) => {
+          const area = await tx.area.update({
+            where: { id: previa.id, empresaId },
+            data: {
+              nombre: datos.nombre,
+              descripcion: datos.descripcion,
+              ...(datos.activo !== undefined ? { activo: datos.activo } : {}),
+            },
+            include: { _count: { select: { equipos: true } } },
+          });
+
+          await registrarAuditoria(tx, {
+            empresaId,
+            usuarioId: datos.actorUsuarioId,
+            accion: "AREA_ACTUALIZADA",
+            entidad: "Area",
+            entidadId: area.id,
+            detalle: {
+              anterior: { nombre: previa.nombre, activo: previa.activo },
+              nuevo: { nombre: area.nombre, activo: area.activo },
+            },
+          });
+
+          return area;
         });
         return mapArea(actualizada);
       } catch (error) {
@@ -697,17 +742,36 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
     async crearEquipo(datos): Promise<EquipoDTO> {
       try {
         const [creado, plantillas] = await Promise.all([
-          db.equipo.create({
-            data: {
+          prisma.$transaction(async (tx) => {
+            const equipo = await tx.equipo.create({
+              data: {
+                empresaId,
+                areaId: datos.areaId,
+                nombre: datos.nombre,
+                codigo: datos.codigo,
+                tipo: datos.tipo,
+                tMin: new Prisma.Decimal(datos.tMin),
+                tMax: new Prisma.Decimal(datos.tMax),
+              },
+              include: { area: { select: { nombre: true } } },
+            });
+
+            await registrarAuditoria(tx, {
               empresaId,
-              areaId: datos.areaId,
-              nombre: datos.nombre,
-              codigo: datos.codigo,
-              tipo: datos.tipo,
-              tMin: new Prisma.Decimal(datos.tMin),
-              tMax: new Prisma.Decimal(datos.tMax),
-            },
-            include: { area: { select: { nombre: true } } },
+              usuarioId: datos.actorUsuarioId,
+              accion: "EQUIPO_CREADO",
+              entidad: "Equipo",
+              entidadId: equipo.id,
+              detalle: {
+                nombre: equipo.nombre,
+                tipo: equipo.tipo,
+                areaId: equipo.areaId,
+                tMin: datos.tMin,
+                tMax: datos.tMax,
+              },
+            });
+
+            return equipo;
           }),
           obtenerPlantillasControl(),
         ]);
@@ -718,20 +782,66 @@ export function crearEquipoRepoPrisma(empresaId: string): EquipoRepositorio {
     },
 
     async actualizarEquipo(datos): Promise<EquipoDTO> {
+      const previo = await db.equipo.findUnique({
+        where: { id: datos.equipoId },
+        select: {
+          id: true,
+          nombre: true,
+          areaId: true,
+          tipo: true,
+          tMin: true,
+          tMax: true,
+          activo: true,
+        },
+      });
+      if (!previo) {
+        throw ErrorDominio.noEncontrado("No se encontró el equipo seleccionado.");
+      }
+
       try {
         const [actualizado, plantillas] = await Promise.all([
-          db.equipo.update({
-            where: { id: datos.equipoId },
-            data: {
-              areaId: datos.areaId,
-              nombre: datos.nombre,
-              codigo: datos.codigo,
-              tipo: datos.tipo,
-              tMin: new Prisma.Decimal(datos.tMin),
-              tMax: new Prisma.Decimal(datos.tMax),
-              ...(datos.activo !== undefined ? { activo: datos.activo } : {}),
-            },
-            include: { area: { select: { nombre: true } } },
+          prisma.$transaction(async (tx) => {
+            const equipo = await tx.equipo.update({
+              where: { id: previo.id, empresaId },
+              data: {
+                areaId: datos.areaId,
+                nombre: datos.nombre,
+                codigo: datos.codigo,
+                tipo: datos.tipo,
+                tMin: new Prisma.Decimal(datos.tMin),
+                tMax: new Prisma.Decimal(datos.tMax),
+                ...(datos.activo !== undefined ? { activo: datos.activo } : {}),
+              },
+              include: { area: { select: { nombre: true } } },
+            });
+
+            await registrarAuditoria(tx, {
+              empresaId,
+              usuarioId: datos.actorUsuarioId,
+              accion: "EQUIPO_ACTUALIZADO",
+              entidad: "Equipo",
+              entidadId: equipo.id,
+              detalle: {
+                anterior: {
+                  nombre: previo.nombre,
+                  areaId: previo.areaId,
+                  tipo: previo.tipo,
+                  tMin: Number(previo.tMin),
+                  tMax: Number(previo.tMax),
+                  activo: previo.activo,
+                },
+                nuevo: {
+                  nombre: equipo.nombre,
+                  areaId: equipo.areaId,
+                  tipo: equipo.tipo,
+                  tMin: datos.tMin,
+                  tMax: datos.tMax,
+                  activo: equipo.activo,
+                },
+              },
+            });
+
+            return equipo;
           }),
           obtenerPlantillasControl(),
         ]);
