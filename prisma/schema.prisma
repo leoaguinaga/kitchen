@@ -1,0 +1,670 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../shared/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  DUENO
+  SUPERVISOR
+  OPERARIO
+}
+
+enum TipoEquipo {
+  CAMARA_FRIO
+  REFRIGERADORA
+  CONGELADORA
+  HORNO
+  VITRINA_FRIA
+  OTRO
+}
+
+enum CategoriaPlantilla {
+  TEMPERATURAS
+  RECEPCION
+  LIMPIEZA
+  HIGIENE_PERSONAL
+  COCCION_PCC
+  OTRO
+}
+
+enum FrecuenciaPlantilla {
+  DIARIA
+  POR_TURNO
+  SEMANAL
+  A_DEMANDA
+}
+
+enum EstadoTarea {
+  PENDIENTE
+  VENCIDA
+  HECHA
+}
+
+enum EstadoRegistro {
+  FIRMADO
+  REEMPLAZADO
+}
+
+enum TipoEvidencia {
+  REGISTRO
+  ACCION_CORRECTIVA
+}
+
+enum EstadoVistoBueno {
+  PENDIENTE
+  APROBADO
+  OBSERVADO
+}
+
+enum TipoFirma {
+  OPERARIO
+  CORRECCION
+  VISTO_BUENO
+}
+
+enum UnidadInsumo {
+  g
+  ml
+  u
+}
+
+enum TipoMovimientoAlmacen {
+  INGRESO
+  SALIDA
+  PRODUCCION
+  AJUSTE
+}
+
+enum EstadoAjusteInventario {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+model Empresa {
+  id            String   @id @default(cuid())
+  nombre        String
+  ruc           String?  @unique
+  activa        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  usuarios            User[]
+  areas               Area[]
+  equipos             Equipo[]
+  plantillas          Plantilla[]
+  tareas              Tarea[]
+  registros           Registro[]
+  evidencias          Evidencia[]
+  accionesCorrectivas AccionCorrectiva[]
+  firmas              Firma[]
+  auditoria           Auditoria[]
+  expedientes         Expediente[]
+  proveedores         Proveedor[]
+  insumos             Insumo[]
+  lotes               Lote[]
+  movimientosAlmacen  MovimientoAlmacen[]
+  ajustesInventario   AjusteInventario[]
+  recetas             Receta[]
+  recetaInsumos       RecetaInsumo[]
+  ordenesProduccion   OrdenProduccion[]
+  consumosProduccion  ConsumoProduccion[]
+
+  @@map("empresas")
+}
+
+model Area {
+  id            String   @id @default(cuid())
+  empresaId     String   @map("empresa_id")
+  empresa       Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  nombre        String
+  descripcion   String?
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  equipos   Equipo[]
+  tareas    Tarea[]
+  registros Registro[]
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@index([empresaId, activo])
+  @@map("areas")
+}
+
+model Equipo {
+  id            String     @id @default(cuid())
+  empresaId     String     @map("empresa_id")
+  empresa       Empresa    @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  areaId        String     @map("area_id")
+  area          Area       @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  nombre        String
+  codigo        String?
+  tipo          TipoEquipo @default(REFRIGERADORA)
+  tMin          Decimal    @map("t_min") @db.Decimal(6, 2)
+  tMax          Decimal    @map("t_max") @db.Decimal(6, 2)
+  activo        Boolean    @default(true)
+  creadoEn      DateTime   @default(now()) @map("creado_en")
+  actualizadoEn DateTime   @updatedAt @map("actualizado_en")
+
+  tareas    Tarea[]
+  registros Registro[]
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@index([empresaId, areaId])
+  @@index([empresaId, activo])
+  @@map("equipos")
+}
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Better Auth: plugin username (DNI / documento)
+  username        String? @unique
+  displayUsername String? @map("display_username")
+
+  // Better Auth: plugin admin
+  role       String?
+  banned     Boolean?  @default(false)
+  banReason  String?   @map("ban_reason")
+  banExpires DateTime? @map("ban_expires")
+
+  // Extensiones de dominio Kitchen
+  empresaId              String    @map("empresa_id")
+  empresa                Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  rol                       Rol       @default(OPERARIO)
+  primerIngresoPendiente    Boolean   @default(true) @map("primer_ingreso_pendiente")
+  cambioContrasenaPendiente Boolean   @default(true) @map("cambio_contrasena_pendiente")
+  pinFirmaHash              String?   @map("pin_firma_hash")
+  pinIntentosFallidos    Int       @default(0) @map("pin_intentos_fallidos")
+  pinBloqueadoHasta      DateTime? @map("pin_bloqueado_hasta")
+  consentimientoDatosEn  DateTime? @map("consentimiento_datos_en")
+  ultimoIngresoEn        DateTime? @map("ultimo_ingreso_en")
+  activo                 Boolean   @default(true)
+
+  sessions            Session[]
+  accounts            Account[]
+  evidenciasSubidas   Evidencia[]        @relation("EvidenciaSubidaPor")
+  vistosBuenosDados   AccionCorrectiva[] @relation("VistoBuenoPor")
+  firmas              Firma[]
+  auditorias          Auditoria[]
+  expedientes         Expediente[]
+  movimientosAlmacen  MovimientoAlmacen[]
+  ajustesSolicitados  AjusteInventario[] @relation("AjusteSolicitadoPor")
+  ajustesAprobados    AjusteInventario[] @relation("AjusteVistoBuenoPor")
+  ordenesProduccion   OrdenProduccion[]
+
+  @@index([empresaId])
+  @@index([empresaId, rol])
+  @@map("usuarios")
+}
+
+model Session {
+  id             String   @id
+  expiresAt      DateTime @map("expires_at")
+  token          String   @unique
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedBy String?  @map("impersonated_by")
+
+  @@index([userId])
+  @@map("sesiones")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("cuentas")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verificaciones")
+}
+
+model Plantilla {
+  id                String              @id @default(cuid())
+  empresaId         String              @map("empresa_id")
+  empresa           Empresa             @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  codigo            String
+  nombre            String
+  descripcion       String
+  norma             String?
+  bloqueadaPorNorma Boolean             @default(true) @map("bloqueada_por_norma")
+  version           Int                 @default(1)
+  categoria         CategoriaPlantilla
+  icono             String              @default("clipboard-check")
+  frecuencia        FrecuenciaPlantilla
+  horarios          String[]            @default([])
+  fotoObligatoria   Boolean             @default(false) @map("foto_obligatoria")
+  campos            Json
+  activa            Boolean             @default(true)
+  creadoEn          DateTime            @default(now()) @map("creado_en")
+  actualizadoEn     DateTime            @updatedAt @map("actualizado_en")
+
+  tareas    Tarea[]
+  registros Registro[]
+
+  @@unique([empresaId, codigo, version])
+  @@index([empresaId])
+  @@index([empresaId, activa])
+  @@map("plantillas")
+}
+
+model Tarea {
+  id                String      @id @default(cuid())
+  empresaId         String      @map("empresa_id")
+  empresa           Empresa     @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  plantillaId       String      @map("plantilla_id")
+  plantilla         Plantilla   @relation(fields: [plantillaId], references: [id], onDelete: Restrict)
+  areaId            String?     @map("area_id")
+  area              Area?       @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  equipoId          String?     @map("equipo_id")
+  equipo            Equipo?     @relation(fields: [equipoId], references: [id], onDelete: SetNull)
+  fecha             String
+  horaProgramada    String      @map("hora_programada")
+  claveProgramacion String      @map("clave_programacion")
+  titulo            String
+  subtitulo         String
+  venceEn           DateTime    @map("vence_en")
+  estado            EstadoTarea @default(PENDIENTE)
+  creadoEn          DateTime    @default(now()) @map("creado_en")
+  actualizadoEn     DateTime    @updatedAt @map("actualizado_en")
+
+  registros Registro[]
+
+  @@unique([empresaId, plantillaId, claveProgramacion])
+  @@index([empresaId])
+  @@index([empresaId, fecha, estado])
+  @@index([empresaId, venceEn])
+  @@map("tareas")
+}
+
+model Registro {
+  id                 String         @id @default(cuid())
+  empresaId          String         @map("empresa_id")
+  empresa            Empresa        @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  codigoVerificacion String         @unique @map("codigo_verificacion")
+  plantillaId        String         @map("plantilla_id")
+  plantilla          Plantilla      @relation(fields: [plantillaId], references: [id], onDelete: Restrict)
+  plantillaVersion   Int            @map("plantilla_version")
+  tareaId            String?        @map("tarea_id")
+  tarea              Tarea?         @relation(fields: [tareaId], references: [id], onDelete: SetNull)
+  areaId             String?        @map("area_id")
+  area               Area?          @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  equipoId           String?        @map("equipo_id")
+  equipo             Equipo?        @relation(fields: [equipoId], references: [id], onDelete: SetNull)
+  titulo             String
+  valores            Json
+  fueraDeRango       Boolean        @default(false) @map("fuera_de_rango")
+  version            Int            @default(1)
+  reemplazaAId       String?        @unique @map("reemplaza_a_id")
+  reemplazaA         Registro?      @relation("VersionRegistro", fields: [reemplazaAId], references: [id], onDelete: Restrict)
+  reemplazadoPor     Registro?      @relation("VersionRegistro")
+  motivoCorreccion   String?        @map("motivo_correccion")
+  estado             EstadoRegistro @default(FIRMADO)
+  firmadoEn          DateTime       @map("firmado_en")
+  creadoEn           DateTime       @default(now()) @map("creado_en")
+
+  evidencias       Evidencia[]
+  accionCorrectiva AccionCorrectiva?
+  firmas           Firma[]
+
+  @@index([empresaId])
+  @@index([empresaId, firmadoEn])
+  @@index([empresaId, plantillaId, firmadoEn])
+  @@index([empresaId, fueraDeRango, estado])
+  @@map("registros")
+}
+
+model Evidencia {
+  id                 String            @id @default(cuid())
+  empresaId          String            @map("empresa_id")
+  empresa            Empresa           @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  registroId         String?           @map("registro_id")
+  registro           Registro?         @relation(fields: [registroId], references: [id], onDelete: Restrict)
+  accionCorrectivaId String?           @map("accion_correctiva_id")
+  accionCorrectiva   AccionCorrectiva? @relation(fields: [accionCorrectivaId], references: [id], onDelete: Restrict)
+  subidaPorId        String            @map("subida_por_id")
+  subidaPor          User              @relation("EvidenciaSubidaPor", fields: [subidaPorId], references: [id], onDelete: Restrict)
+  tipo               TipoEvidencia     @default(REGISTRO)
+  storagePath        String            @unique @map("storage_path")
+  contentType        String            @map("content_type")
+  tamanoBytes        Int               @map("tamano_bytes")
+  sha256             String
+  tomadaEn           DateTime          @map("tomada_en")
+  creadoEn           DateTime          @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, registroId])
+  @@index([empresaId, tomadaEn])
+  @@map("evidencias")
+}
+
+model AccionCorrectiva {
+  id                   String           @id @default(cuid())
+  empresaId            String           @map("empresa_id")
+  empresa              Empresa          @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  registroId           String           @unique @map("registro_id")
+  registro             Registro         @relation(fields: [registroId], references: [id], onDelete: Restrict)
+  descripcion          String
+  medidaInmediata      String?          @map("medida_inmediata")
+  estadoVistoBueno     EstadoVistoBueno @default(PENDIENTE) @map("estado_visto_bueno")
+  vistoBuenoPorId      String?          @map("visto_bueno_por_id")
+  vistoBuenoPor        User?            @relation("VistoBuenoPor", fields: [vistoBuenoPorId], references: [id], onDelete: Restrict)
+  vistoBuenoEn         DateTime?        @map("visto_bueno_en")
+  vistoBuenoComentario String?          @map("visto_bueno_comentario")
+  creadoEn             DateTime         @default(now()) @map("creado_en")
+  actualizadoEn        DateTime         @updatedAt @map("actualizado_en")
+
+  evidencias Evidencia[]
+
+  @@index([empresaId])
+  @@index([empresaId, estadoVistoBueno])
+  @@map("acciones_correctivas")
+}
+
+model Firma {
+  id          String    @id @default(cuid())
+  empresaId   String    @map("empresa_id")
+  empresa     Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  registroId  String    @map("registro_id")
+  registro    Registro  @relation(fields: [registroId], references: [id], onDelete: Restrict)
+  usuarioId   String    @map("usuario_id")
+  usuario     User      @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  tipo        TipoFirma @default(OPERARIO)
+  firmadoEn   DateTime  @map("firmado_en")
+  hash        String
+  dispositivo String?
+  creadoEn    DateTime  @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, registroId])
+  @@index([empresaId, usuarioId, firmadoEn])
+  @@map("firmas")
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  empresaId String   @map("empresa_id")
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  usuarioId String   @map("usuario_id")
+  usuario   User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  accion    String
+  entidad   String
+  entidadId String   @map("entidad_id")
+  detalle   Json?
+  creadoEn  DateTime @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, entidad, entidadId])
+  @@index([empresaId, creadoEn])
+  @@map("auditoria")
+}
+
+model Expediente {
+  id             String   @id @default(cuid())
+  empresaId      String   @map("empresa_id")
+  empresa        Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  generadoPorId  String   @map("generado_por_id")
+  generadoPor    User     @relation(fields: [generadoPorId], references: [id], onDelete: Restrict)
+  rangoDesde     String   @map("rango_desde")
+  rangoHasta     String   @map("rango_hasta")
+  plantillasIds  String[] @default([]) @map("plantillas_ids")
+  totalRegistros Int      @map("total_registros")
+  storagePath    String   @unique @map("storage_path")
+  sha256         String
+  creadoEn       DateTime @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, creadoEn])
+  @@map("expedientes")
+}
+
+model Proveedor {
+  id            String   @id @default(cuid())
+  empresaId     String   @map("empresa_id")
+  empresa       Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  nombre        String
+  ruc           String?
+  telefono      String?
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  lotes Lote[]
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@map("proveedores")
+}
+
+model Insumo {
+  id            String       @id @default(cuid())
+  empresaId     String       @map("empresa_id")
+  empresa       Empresa      @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  nombre        String
+  categoria     String?
+  unidad        UnidadInsumo @default(g)
+  stockMinimo   Int          @default(0) @map("stock_minimo")
+  activo        Boolean      @default(true)
+  creadoEn      DateTime     @default(now()) @map("creado_en")
+  actualizadoEn DateTime     @updatedAt @map("actualizado_en")
+
+  lotes       Lote[]
+  movimientos MovimientoAlmacen[]
+  ajustes     AjusteInventario[]
+  recetas     RecetaInsumo[]
+  consumos    ConsumoProduccion[]
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@index([empresaId, activo])
+  @@map("insumos")
+}
+
+model Lote {
+  id                  String    @id @default(cuid())
+  empresaId           String    @map("empresa_id")
+  empresa             Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  insumoId            String    @map("insumo_id")
+  insumo              Insumo    @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  proveedorId         String?   @map("proveedor_id")
+  proveedor           Proveedor? @relation(fields: [proveedorId], references: [id], onDelete: SetNull)
+  registroRecepcionId String?   @map("registro_recepcion_id")
+  codigoLote          String    @map("codigo_lote")
+  comprobante         String?
+  cantidadInicial     Int       @map("cantidad_inicial")
+  cantidadDisponible  Int       @map("cantidad_disponible")
+  fechaVencimiento    DateTime? @map("fecha_vencimiento")
+  precioTotal         Decimal?  @map("precio_total") @db.Decimal(12, 2)
+  precioUnitario      Decimal?  @map("precio_unitario") @db.Decimal(12, 6)
+  moneda              String    @default("PEN")
+  precioPendiente     Boolean   @default(false) @map("precio_pendiente")
+  creadoEn            DateTime  @default(now()) @map("creado_en")
+  actualizadoEn       DateTime  @updatedAt @map("actualizado_en")
+
+  movimientos MovimientoAlmacen[]
+  consumos    ConsumoProduccion[]
+
+  @@index([empresaId])
+  @@index([empresaId, insumoId, cantidadDisponible, fechaVencimiento])
+  @@index([empresaId, precioPendiente])
+  @@map("lotes")
+}
+
+model MovimientoAlmacen {
+  id            String                @id @default(cuid())
+  empresaId     String                @map("empresa_id")
+  empresa       Empresa               @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  insumoId      String                @map("insumo_id")
+  insumo        Insumo                @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  loteId        String?               @map("lote_id")
+  lote          Lote?                 @relation(fields: [loteId], references: [id], onDelete: SetNull)
+  usuarioId     String                @map("usuario_id")
+  usuario       User                  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  tipo          TipoMovimientoAlmacen
+  cantidad      Int
+  saldoDespues  Int                   @map("saldo_despues")
+  costoUnitario Decimal?              @map("costo_unitario") @db.Decimal(12, 6)
+  costoTotal    Decimal?              @map("costo_total") @db.Decimal(12, 2)
+  motivo        String?
+  referencia    String?
+  creadoEn      DateTime              @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, insumoId, creadoEn])
+  @@index([empresaId, tipo, creadoEn])
+  @@map("movimientos_almacen")
+}
+
+model AjusteInventario {
+  id                   String                 @id @default(cuid())
+  empresaId            String                 @map("empresa_id")
+  empresa              Empresa                @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  insumoId             String                 @map("insumo_id")
+  insumo               Insumo                 @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  solicitadoPorId      String                 @map("solicitado_por_id")
+  solicitadoPor        User                   @relation("AjusteSolicitadoPor", fields: [solicitadoPorId], references: [id], onDelete: Restrict)
+  vistoBuenoPorId      String?                @map("visto_bueno_por_id")
+  vistoBuenoPor        User?                  @relation("AjusteVistoBuenoPor", fields: [vistoBuenoPorId], references: [id], onDelete: Restrict)
+  stockSistema         Int                    @map("stock_sistema")
+  stockFisico          Int                    @map("stock_fisico")
+  diferencia           Int
+  porcentajeDiferencia Decimal                @map("porcentaje_diferencia") @db.Decimal(8, 2)
+  requiereVistoBueno   Boolean                @map("requiere_visto_bueno")
+  estado               EstadoAjusteInventario @default(PENDIENTE)
+  motivo               String
+  comentarioVistoBueno String?                @map("comentario_visto_bueno")
+  vistoBuenoEn         DateTime?              @map("visto_bueno_en")
+  creadoEn             DateTime               @default(now()) @map("creado_en")
+  actualizadoEn        DateTime               @updatedAt @map("actualizado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, estado])
+  @@map("ajustes_inventario")
+}
+
+model Receta {
+  id                  String   @id @default(cuid())
+  empresaId           String   @map("empresa_id")
+  empresa             Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  nombre              String
+  codigo              String?
+  descripcion         String?
+  rendimientoUnidades Int      @default(1) @map("rendimiento_unidades")
+  unidadRendimiento   String   @default("unidad") @map("unidad_rendimiento")
+  mermaPct            Decimal  @default(0) @map("merma_pct") @db.Decimal(5, 2)
+  precioVenta         Decimal? @map("precio_venta") @db.Decimal(10, 2)
+  activa              Boolean  @default(true)
+  creadoEn            DateTime @default(now()) @map("creado_en")
+  actualizadoEn       DateTime @updatedAt @map("actualizado_en")
+
+  ingredientes RecetaInsumo[]
+  ordenes      OrdenProduccion[]
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+  @@index([empresaId, activa])
+  @@map("recetas")
+}
+
+model RecetaInsumo {
+  id        String   @id @default(cuid())
+  empresaId String   @map("empresa_id")
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  recetaId  String   @map("receta_id")
+  receta    Receta   @relation(fields: [recetaId], references: [id], onDelete: Cascade)
+  insumoId  String   @map("insumo_id")
+  insumo    Insumo   @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  cantidad  Int
+  creadoEn  DateTime @default(now()) @map("creado_en")
+
+  @@unique([recetaId, insumoId])
+  @@index([empresaId])
+  @@index([empresaId, recetaId])
+  @@map("receta_insumos")
+}
+
+model OrdenProduccion {
+  id                     String   @id @default(cuid())
+  empresaId              String   @map("empresa_id")
+  empresa                Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  codigo                 String   @unique
+  recetaId               String   @map("receta_id")
+  receta                 Receta   @relation(fields: [recetaId], references: [id], onDelete: Restrict)
+  usuarioId              String   @map("usuario_id")
+  usuario                User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  cantidadProducida      Int      @map("cantidad_producida")
+  costoTeoricoTotal      Decimal? @map("costo_teorico_total") @db.Decimal(12, 2)
+  costoRealTotal         Decimal? @map("costo_real_total") @db.Decimal(12, 2)
+  tienePreciosPendientes Boolean  @default(false) @map("tiene_precios_pendientes")
+  notas                  String?
+  confirmadaEn           DateTime @map("confirmada_en")
+  creadoEn               DateTime @default(now()) @map("creado_en")
+
+  consumos ConsumoProduccion[]
+
+  @@index([empresaId])
+  @@index([empresaId, confirmadaEn])
+  @@index([empresaId, recetaId])
+  @@map("ordenes_produccion")
+}
+
+model ConsumoProduccion {
+  id                String          @id @default(cuid())
+  empresaId         String          @map("empresa_id")
+  empresa           Empresa         @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  ordenId           String          @map("orden_id")
+  orden             OrdenProduccion @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  insumoId          String          @map("insumo_id")
+  insumo            Insumo          @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  loteId            String          @map("lote_id")
+  lote              Lote            @relation(fields: [loteId], references: [id], onDelete: Restrict)
+  codigoLote        String          @map("codigo_lote")
+  cantidadConsumida Int             @map("cantidad_consumida")
+  costoUnitario     Decimal?        @map("costo_unitario") @db.Decimal(12, 6)
+  costoSubtotal     Decimal?        @map("costo_subtotal") @db.Decimal(12, 2)
+  creadoEn          DateTime        @default(now()) @map("creado_en")
+
+  @@index([empresaId])
+  @@index([empresaId, ordenId])
+  @@map("consumos_produccion")
+}

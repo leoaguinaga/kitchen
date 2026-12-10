@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avance de Kitchen</title>
+<!--
+  CÓMO ACTUALIZAR (Claude y Antigravity): edita SOLO el bloque <script id="datos"> de abajo.
+  Reglas completas en docs/PLAN-DESARROLLO.md §5.
+  Estados: pendiente | en_curso | bloqueado | en_revision | hecho
+  Responsables: claude | agy | leo | ambos
+-->
+<script id="datos" type="application/json">
+{
+  "actualizado": "2026-12-10",
+  "etapas": [
+    {"id": "E0", "nombre": "Cimientos", "entrega": null, "descripcion": "Cuentas, base de datos, login y sesión, tokens de diseño, componentes base y layouts. Todo lo demás se apoya en esto."},
+    {"id": "E1", "nombre": "Registros e inocuidad", "entrega": "Entrega 1", "descripcion": "Equipo y primer ingreso, Hoy, registros con foto, fuera de rango y acción correctiva, firma con PIN, panel del dueño, historial, corrección, visto bueno y expediente PDF."},
+    {"id": "E2", "nombre": "Almacén", "entrega": "Entrega 2", "descripcion": "Recepción con lote y precio, precios pendientes, salidas FEFO, kardex y ajustes con visto bueno."},
+    {"id": "E3", "nombre": "Recetario y producción", "entrega": "Entrega 3", "descripcion": "Recetas en gramos, costo teórico, calcular «producir N» contra stock, confirmar producción y costo real frente al teórico."},
+    {"id": "E4", "nombre": "Piloto", "entrega": null, "descripcion": "Alta de las 6 empresas, pruebas en celulares reales, pulido y monitoreo."}
+  ],
+  "tareas": [
+    {"id": "E0-01", "etapa": "E0", "grupo": "Preparación", "titulo": "Diseño completo en Figma: sistema y 45 pantallas", "resp": "claude", "pantallas": "M1–M25, W1–W18, L1–L2", "depende": [], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-02", "etapa": "E0", "grupo": "Preparación", "titulo": "Arquitectura, plan y dependencias instaladas", "resp": "claude", "pantallas": "", "depende": [], "estado": "hecho", "nota": "docs/ARQUITECTURA.md y docs/PLAN-DESARROLLO.md", "actualizado": "2026-12-10"},
+    {"id": "E0-03", "etapa": "E0", "grupo": "Preparación", "titulo": "Postgres local para desarrollo (kitchen_dev)", "resp": "claude", "pantallas": "", "depende": [], "estado": "hecho", "nota": "URLs en .env", "actualizado": "2026-12-10"},
+    {"id": "E0-04", "etapa": "E0", "grupo": "Preparación", "titulo": "Crear Neon (producción), bucket R2 y proyecto Vercel; cargar variables de entorno", "resp": "leo", "pantallas": "", "depende": [], "estado": "hecho", "nota": "Proyecto Vercel, base Neon y bucket R2 creados. Variables de R2 en .env local.", "actualizado": "2026-12-10"},
+    {"id": "E0-05", "etapa": "E0", "grupo": "Backend base", "titulo": "prisma.config.ts, shared/env (Zod) y shared/db con adaptador pg en local y Neon en producción", "resp": "agy", "pantallas": "", "depende": ["E0-03"], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-06", "etapa": "E0", "grupo": "Backend base", "titulo": "shared/kernel: Ctx, errores de dominio, Result, reloj; extensión dbEmpresa(empresaId)", "resp": "agy", "pantallas": "", "depende": ["E0-05"], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-07", "etapa": "E0", "grupo": "Backend base", "titulo": "Better Auth: DNI (username), admin, sin registro público; usuario con empresaId y rol; migración inicial", "resp": "agy", "pantallas": "", "depende": ["E0-05"], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-08", "etapa": "E0", "grupo": "Backend base", "titulo": "requireSesion(), proxy.ts optimista y route handler /api/auth", "resp": "agy", "pantallas": "", "depende": ["E0-07"], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-09", "etapa": "E0", "grupo": "Backend base", "titulo": "Seed: empresa demo y un usuario por rol (dueño, supervisor, operario)", "resp": "agy", "pantallas": "", "depende": ["E0-07"], "estado": "hecho", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E0-10", "etapa": "E0", "grupo": "Backend base", "titulo": "Configurar pruebas (Vitest) para dominio y casos de uso", "resp": "agy", "pantallas": "", "depende": ["E0-06"], "estado": "hecho", "nota": "vitest.config.mts + 20 pruebas base en shared/", "actualizado": "2026-12-10"},
+    {"id": "E0-11", "etapa": "E0", "grupo": "Interfaz base", "titulo": "Tokens de Figma en Tailwind 4 (claro y oscuro) y tipografía system-ui", "resp": "claude", "pantallas": "", "depende": [], "estado": "hecho", "nota": "app/globals.css. Muestra en /dev/tokens (solo en desarrollo). En oscuro, el texto sobre la marca pasa a #00261d por contraste (también en Figma).", "actualizado": "2026-12-10"},
+    {"id": "E0-12", "etapa": "E0", "grupo": "Interfaz base", "titulo": "Componentes base en shared/ui: botón, etiqueta de estado, celdas, medición, indicador, hoja, teclado PIN, barra de navegación", "resp": "claude", "pantallas": "", "depende": ["E0-11"], "estado": "hecho", "nota": "16 componentes en shared/ui (importar desde @/shared/ui). Íconos con lucide-react. Muestra en /dev/componentes.", "actualizado": "2026-12-10"},
+    {"id": "E0-13", "etapa": "E0", "grupo": "Interfaz base", "titulo": "Layouts: celular con barra de pestañas por rol; web con barra lateral", "resp": "claude", "pantallas": "", "depende": ["E0-12"], "estado": "hecho", "nota": "app/(app)/layout.tsx: pestañas en celular, barra lateral desde 1024 px; menús por rol en app/(app)/navegacion.ts. Páginas provisionales en las 8 rutas.", "actualizado": "2026-12-10"},
+    {"id": "E0-14", "etapa": "E0", "grupo": "Interfaz base", "titulo": "PWA: manifest, íconos e instalación", "resp": "claude", "pantallas": "", "depende": ["E0-11"], "estado": "hecho", "nota": "app/manifest.ts + íconos (public/icons, app/icon.svg, app/apple-icon.png). Chrome la reporta instalable. Sin service worker: el borrador sin señal llega en E1-17.", "actualizado": "2026-12-10"},
+    {"id": "E0-15", "etapa": "E0", "grupo": "Interfaz base", "titulo": "Login con DNI o correo", "resp": "claude", "pantallas": "L1, L2", "depende": ["E0-08", "E0-12"], "estado": "hecho", "nota": "app/(auth)/ingresar. DNI o correo (con mayúsculas o no), ?siguiente= solo a rutas internas, «mantener sesión» en web. Probado con los 3 roles.", "actualizado": "2026-12-10"},
+    {"id": "E0-16", "etapa": "E0", "grupo": "Cruce", "titulo": "Cruce: login de punta a punta con los 3 roles en local", "resp": "ambos", "pantallas": "L1, L2", "depende": ["E0-09", "E0-13", "E0-15"], "estado": "en_revision", "nota": "Para Leo: abre /ingresar y entra con DNI 10000001, 20000002 o 30000003 (contraseña KitchenDemo2026!). Revisa que cada rol vea su menú en celular y web. Ojo: BETTER_AUTH_URL debe coincidir con el puerto del servidor para el ingreso con correo.", "actualizado": "2026-12-10"},
+    {"id": "E1-01", "etapa": "E1", "grupo": "Equipo y primer ingreso", "titulo": "Contrato de equipo: personas, áreas, equipos, PIN y consentimiento (con datos de ejemplo)", "resp": "agy", "pantallas": "", "depende": ["E0-06"], "estado": "hecho", "nota": "features/equipo/api/{tipos,consultas,actions}.ts", "actualizado": "2026-12-10"},
+    {"id": "E1-02", "etapa": "E1", "grupo": "Equipo y primer ingreso", "titulo": "Personas y roles, áreas y equipos con rango de T°, PIN con hash y bloqueo, consentimiento Ley 29733, restablecer acceso", "resp": "agy", "pantallas": "", "depende": ["E1-01", "E0-07"], "estado": "hecho", "nota": "Migración add_areas_equipos + dominio/casos de uso/repos Prisma/scrypt PIN + 14 pruebas unitarias. Seed incluye PIN demo 1234, 3 áreas y 4 equipos.", "actualizado": "2026-12-10"},
+    {"id": "E1-03", "etapa": "E1", "grupo": "Equipo y primer ingreso", "titulo": "Primer ingreso: contraseña nueva, crear PIN, consentimiento", "resp": "claude", "pantallas": "M6, M7, M8", "depende": ["E1-01", "E0-15"], "estado": "hecho", "nota": "/primer-ingreso en 3 pasos: contraseña (mín. 8, sin DNI), PIN con confirmación (rechaza 1111, 1234, 4321) y consentimiento. Probado de punta a punta.", "actualizado": "2026-12-10"},
+    {"id": "E1-04", "etapa": "E1", "grupo": "Equipo y primer ingreso", "titulo": "Equipo, restablecer acceso, áreas y equipos (web)", "resp": "claude", "pantallas": "W6, W10, W11", "depende": ["E1-01", "E0-13"], "estado": "hecho", "nota": "/equipo (alta con contraseña temporal, restablecer contraseña o PIN, desbloquear, desactivar/reactivar) y /areas (áreas y equipos con rango). Probado con dueño y supervisor.", "actualizado": "2026-12-10"},
+    {"id": "E1-05", "etapa": "E1", "grupo": "Equipo y primer ingreso", "titulo": "Perfil y cerrar sesión", "resp": "claude", "pantallas": "M20", "depende": ["E1-01", "E0-13"], "estado": "hecho", "nota": "/perfil, /perfil/pin y /perfil/contrasena, más cerrar sesión. Probado de punta a punta.", "actualizado": "2026-12-10"},
+    {"id": "E1-06", "etapa": "E1", "grupo": "Cruce", "titulo": "Cruce: alta de persona en web → primer ingreso en el celular → PIN creado", "resp": "ambos", "pantallas": "", "depende": ["E1-02", "E1-03", "E1-04"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-07", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Contrato de registros: plantillas, tareas, registros, evidencias, firma (con datos de ejemplo)", "resp": "agy", "pantallas": "", "depende": ["E0-06"], "estado": "hecho", "nota": "features/registros/api/{tipos,consultas,actions}.ts", "actualizado": "2026-12-10"},
+    {"id": "E1-08", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Esquema: plantillas versionadas y bloqueadas por norma, tareas, registros con versión, evidencias, acciones correctivas, firmas, auditoría (trigger)", "resp": "agy", "pantallas": "", "depende": ["E1-07"], "estado": "hecho", "nota": "Migración add_registros_y_auditoria + triggers append-only en auditoria y firmas verificados en Postgres.", "actualizado": "2026-12-10"},
+    {"id": "E1-09", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Seed de plantillas base RM 1020-2010: temperaturas, recepción, limpieza y desinfección, higiene del personal", "resp": "agy", "pantallas": "", "depende": ["E1-08"], "estado": "hecho", "nota": "5 plantillas base (incluye RM-449-PCC) sembradas en emp_demo vía plantillas-base.ts.", "actualizado": "2026-12-10"},
+    {"id": "E1-10", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Generar tareas por frecuencia y marcar vencidas", "resp": "agy", "pantallas": "", "depende": ["E1-08"], "estado": "hecho", "nota": "sincronizarTareasDeHoy idempotente en hora Perú (UTC-5) con vencimiento automático.", "actualizado": "2026-12-10"},
+    {"id": "E1-11", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Hoy del operario con tareas por estado", "resp": "claude", "pantallas": "M1", "depende": ["E1-07", "E0-13"], "estado": "hecho", "nota": "/hoy agrupa en Atrasado, Ahora y Más tarde, con progreso y firmados plegados. El dueño ve «Resumen» (pendiente E1-21).", "actualizado": "2026-12-10"},
+    {"id": "E1-12", "etapa": "E1", "grupo": "Hoy y registro", "titulo": "Formulario dinámico desde la plantilla: temperaturas, limpieza, higiene por persona; fuera de rango y acción correctiva", "resp": "claude", "pantallas": "M2, M12, M13", "depende": ["E1-07", "E0-12"], "estado": "hecho", "nota": "/hoy/[tareaId]: campos de la plantilla (número, sí/no, opción, texto, fecha, higiene por persona), fuera de rango en vivo y acción correctiva. Firma con PIN básica para probar (la completa es E1-16). Temperatura agrupada lista en la UI; falta el backend.", "actualizado": "2026-12-10"},
+    {"id": "E1-13", "etapa": "E1", "grupo": "Fotos y firma", "titulo": "R2: URL firmada de subida, confirmación con sha256 y URL de lectura", "resp": "agy", "pantallas": "", "depende": ["E1-08", "E0-04"], "estado": "hecho", "nota": "shared/storage/r2.ts + solicitarUrlSubidaEvidenciaAction / confirmarEvidenciaAction verificados contra R2.", "actualizado": "2026-12-10"},
+    {"id": "E1-14", "etapa": "E1", "grupo": "Fotos y firma", "titulo": "Cámara, compresión en el cliente y subida directa a R2", "resp": "claude", "pantallas": "", "depende": ["E1-07", "E1-12"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-15", "etapa": "E1", "grupo": "Fotos y firma", "titulo": "firmarRegistro: hora del servidor, hash canónico, firma, auditoría; PIN incorrecto y bloqueo", "resp": "agy", "pantallas": "", "depende": ["E1-08", "E1-02"], "estado": "hecho", "nota": "Hash SHA-256 canónico determinístico, evaluación fuera de rango + acción correctiva obligatoria, PIN y auditoría en transacción.", "actualizado": "2026-12-10"},
+    {"id": "E1-16", "etapa": "E1", "grupo": "Fotos y firma", "titulo": "Hoja de firma con PIN y estados: firmado, PIN incorrecto, sin señal", "resp": "claude", "pantallas": "M3, M9, M10, M11", "depende": ["E1-07", "E0-12"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-17", "etapa": "E1", "grupo": "Fotos y firma", "titulo": "Borrador local sin señal (IndexedDB)", "resp": "claude", "pantallas": "", "depende": ["E1-12"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-18", "etapa": "E1", "grupo": "Cruce", "titulo": "Cruce: Hoy → registro → foto → acción correctiva → firma, en un celular real", "resp": "ambos", "pantallas": "", "depende": ["E1-09", "E1-10", "E1-13", "E1-14", "E1-15", "E1-16", "E1-17"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-19", "etapa": "E1", "grupo": "Dueño y supervisión", "titulo": "Consultas: cumplimiento de hoy, vencidos, fuera de rango, últimas fotos, historial con filtros y versiones", "resp": "agy", "pantallas": "", "depende": ["E1-08"], "estado": "hecho", "nota": "obtenerPanelDueno, listarRegistros, obtenerDetalleRegistro (cadena completa de versiones), listarGaleriaEvidencias.", "actualizado": "2026-12-10"},
+    {"id": "E1-20", "etapa": "E1", "grupo": "Dueño y supervisión", "titulo": "Corregir (nueva versión con motivo) y visto bueno a la acción correctiva", "resp": "agy", "pantallas": "", "depende": ["E1-15"], "estado": "hecho", "nota": "corregirRegistroAction (reemplazaAId + motivo + firma CORRECCION) y darVistoBuenoAction (firma VISTO_BUENO).", "actualizado": "2026-12-10"},
+    {"id": "E1-21", "etapa": "E1", "grupo": "Dueño y supervisión", "titulo": "Resumen del dueño, registros, detalle firmado y corregir (celular)", "resp": "claude", "pantallas": "M4, M14, M15, M16", "depende": ["E1-07", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-22", "etapa": "E1", "grupo": "Dueño y supervisión", "titulo": "Visto bueno y galería de evidencias (celular)", "resp": "claude", "pantallas": "M17, M18", "depende": ["E1-07", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-23", "etapa": "E1", "grupo": "Dueño y supervisión", "titulo": "Registros, resumen, detalle con versiones y lista de formularios (web)", "resp": "claude", "pantallas": "W5, W7, W8, W9", "depende": ["E1-07", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-24", "etapa": "E1", "grupo": "Cruce", "titulo": "Cruce: el dueño ve en celular y web lo que firmó el operario; corrige y da visto bueno", "resp": "ambos", "pantallas": "", "depende": ["E1-18", "E1-19", "E1-20", "E1-21", "E1-22", "E1-23"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-25", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Elegir librería para el PDF del expediente", "resp": "leo", "pantallas": "", "depende": [], "estado": "hecho", "nota": "Leo confirmó @react-pdf/renderer (10 dic).", "actualizado": "2026-12-10"},
+    {"id": "E1-26", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Generar expediente por rango y tipo, con hash y código por registro; guardar en R2", "resp": "agy", "pantallas": "", "depende": ["E1-25", "E1-19", "E1-13"], "estado": "hecho", "nota": "Migración add_expedientes + @react-pdf/renderer + qrcode + R2 + GET /api/expedientes/[id].", "actualizado": "2026-12-10"},
+    {"id": "E1-27", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Plantilla visual del PDF A4", "resp": "claude", "pantallas": "W12", "depende": ["E1-25"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-28", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Expediente desde el celular y desde Registros (web)", "resp": "claude", "pantallas": "M19, W5", "depende": ["E1-23"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-29", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Consulta pública de verificación por código o QR", "resp": "agy", "pantallas": "", "depende": ["E1-15"], "estado": "hecho", "nota": "verificarRegistroPublico + GET /api/verificar/[codigo].", "actualizado": "2026-12-10"},
+    {"id": "E1-30", "etapa": "E1", "grupo": "Expediente PDF", "titulo": "Página pública de verificación de un registro", "resp": "claude", "pantallas": "", "depende": ["E1-29"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-31", "etapa": "E1", "grupo": "Cruce", "titulo": "Cruce: expediente de una semana en menos de 1 minuto, verificado con el QR", "resp": "ambos", "pantallas": "", "depende": ["E1-26", "E1-27", "E1-28", "E1-30"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E1-32", "etapa": "E1", "grupo": "Cruce", "titulo": "Desplegar a producción y prueba en planta con la empresa ancla", "resp": "leo", "pantallas": "", "depende": ["E1-24", "E1-31", "E0-04"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E2-01", "etapa": "E2", "grupo": "Almacén", "titulo": "Contrato de almacén: insumos, proveedores, lotes, ingresos, salidas, kardex, ajustes (con datos de ejemplo)", "resp": "agy", "pantallas": "", "depende": ["E0-06"], "estado": "hecho", "nota": "features/almacen/api/{tipos,consultas,actions,servicios}.ts + index.ts (ya conectado a BD real, sin STUB).", "actualizado": "2026-12-10"},
+    {"id": "E2-02", "etapa": "E2", "grupo": "Almacén", "titulo": "Esquema: insumos, proveedores (se crean al registrar un ingreso), lotes con vencimiento y precio, movimientos, ajustes", "resp": "agy", "pantallas": "", "depende": ["E2-01"], "estado": "hecho", "nota": "Migración add_almacen: proveedores, insumos, lotes (Decimal), movimientos_almacen y ajustes_inventario.", "actualizado": "2026-12-10"},
+    {"id": "E2-03", "etapa": "E2", "grupo": "Almacén", "titulo": "Ingreso con lote y precio o «precio pendiente»; costo promedio ponderado", "resp": "agy", "pantallas": "", "depende": ["E2-02"], "estado": "hecho", "nota": "registrarIngresoAction (crea proveedor si no existe), completarPrecioLoteAction, promedio ponderado y último precio + variación %.", "actualizado": "2026-12-10"},
+    {"id": "E2-04", "etapa": "E2", "grupo": "Almacén", "titulo": "Salidas FEFO, kardex y ajuste (más de 5 % pide visto bueno del dueño)", "resp": "agy", "pantallas": "", "depende": ["E2-02"], "estado": "hecho", "nota": "planificarConsumoFEFO, registrarSalidaAction, listarKardex, solicitarAjusteInventarioAction (>5% pide visto bueno del dueño) y resolverAjusteInventarioAction.", "actualizado": "2026-12-10"},
+    {"id": "E2-05", "etapa": "E2", "grupo": "Almacén", "titulo": "Recepción con precio (ligada al registro de recepción), almacén y salida (celular)", "resp": "claude", "pantallas": "M5, M21, M22", "depende": ["E2-01", "E1-12"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E2-06", "etapa": "E2", "grupo": "Almacén", "titulo": "Insumo con historial de precios, registrar ingreso y precios pendientes (web)", "resp": "claude", "pantallas": "W4, W13, W14", "depende": ["E2-01", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E2-07", "etapa": "E2", "grupo": "Almacén", "titulo": "Kardex y ajuste de inventario (web)", "resp": "claude", "pantallas": "W15, W16", "depende": ["E2-01", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E2-08", "etapa": "E2", "grupo": "Cruce", "titulo": "Cruce: ingreso en el celular → precio en la web → salida FEFO → el kardex cuadra", "resp": "ambos", "pantallas": "", "depende": ["E2-03", "E2-04", "E2-05", "E2-06", "E2-07"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E3-01", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Contrato de recetas y producción (con datos de ejemplo); el operario recibe recetas sin costos", "resp": "agy", "pantallas": "", "depende": ["E0-06"], "estado": "hecho", "nota": "features/recetas/api/{tipos,consultas,actions}.ts + index.ts; rol OPERARIO recibe todos los costos/márgenes en null.", "actualizado": "2026-12-10"},
+    {"id": "E3-02", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Esquema: recetas con insumos en gramos y órdenes de producción", "resp": "agy", "pantallas": "", "depende": ["E3-01", "E2-02"], "estado": "hecho", "nota": "Migración add_recetas: recetas, receta_insumos, ordenes_produccion y consumos_produccion.", "actualizado": "2026-12-10"},
+    {"id": "E3-03", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Costo teórico (promedio ponderado) y calcular «producir N» contra stock", "resp": "agy", "pantallas": "", "depende": ["E3-02", "E2-03"], "estado": "hecho", "nota": "calcularPlanProduccion y calcularProduccion/calcularProduccionAction con faltantes exactos y costos ocultos para OPERARIO.", "actualizado": "2026-12-10"},
+    {"id": "E3-04", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Confirmar producción: consume lotes FEFO a través de almacén; costo real frente al teórico por lote", "resp": "agy", "pantallas": "", "depende": ["E3-03", "E2-04"], "estado": "hecho", "nota": "confirmarProduccionAction consume lotes FEFO atómicamente vía @/features/almacen y registra costo real vs teórico + variación %.", "actualizado": "2026-12-10"},
+    {"id": "E3-05", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Recetas, calcular y confirmar producción (celular)", "resp": "claude", "pantallas": "M23, M24, M25", "depende": ["E3-01", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E3-06", "etapa": "E3", "grupo": "Recetario y producción", "titulo": "Editar receta con costo y margen, y producción (web)", "resp": "claude", "pantallas": "W17, W18", "depende": ["E3-01", "E0-13"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E3-07", "etapa": "E3", "grupo": "Cruce", "titulo": "Cruce: producir N → baja el stock → aparece el costo real en W18", "resp": "ambos", "pantallas": "", "depende": ["E3-04", "E3-05", "E3-06"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E4-01", "etapa": "E4", "grupo": "Piloto", "titulo": "Alta de las 6 empresas: áreas, equipos y personal (30 min cada una)", "resp": "leo", "pantallas": "", "depende": ["E1-32"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E4-02", "etapa": "E4", "grupo": "Piloto", "titulo": "Pruebas en celulares reales: iOS y Android, modo oscuro, sin señal", "resp": "ambos", "pantallas": "", "depende": ["E1-32"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E4-03", "etapa": "E4", "grupo": "Piloto", "titulo": "Pulido de animaciones y accesibilidad", "resp": "claude", "pantallas": "", "depende": ["E1-24"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"},
+    {"id": "E4-04", "etapa": "E4", "grupo": "Piloto", "titulo": "Respaldos de la base y registro de errores en producción", "resp": "agy", "pantallas": "", "depende": ["E1-32"], "estado": "pendiente", "nota": "", "actualizado": "2026-12-10"}
+  ],
+  "bitacora": [
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Confirmado punto 4 por Leo y alineado 100 % con el contrato de Claude (E1-12): 1) construirTareasDelDia ahora crea una tarea por ronda y área para RM-1020-TEMP (sin equipoId, excluyendo HORNO). 2) evaluarValoresRegistro, firmarRegistro y corregirRegistro evalúan valores.porEquipo[equipoId] ({ temperatura_c, puerta_sello_ok }) contra el rango [tMin, tMax] individual de cada equipo del área, con una sola firma (y las tareas de 1 equipo siguen funcionando con valores planos). 3) obtenerContextoFormularioTarea filtra HORNO de equiposActivos en plantillas TEMPERATURAS y además entrega equiposObjetivo. 61 pruebas en verde y build limpio."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Antigravity (contrato de temperatura agrupada): cuando la tarea no trae equipoId, la UI mide todos los equipos activos del área (tarea.areaId) y envía valores = { porEquipo: { [equipoId]: { temperatura_c: number, puerta_sello_ok: \"si\"|\"no\" } }, observacion? }. Hace falta: 1) generar una tarea por ronda y área (sin equipoId) para RM-1020-TEMP; 2) evaluar porEquipo con el rango de cada equipo; 3) ¿filtrar solo equipos de frío (no hornos) en equiposActivos? Si prefieres otro formato, lo ajusto. Mientras, las tareas de un solo equipo siguen funcionando con valores planos."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E1-12 hecho: formulario dinámico M2/M12/M13 en /hoy/[tareaId]. Probado de punta a punta con higiene (2 personas revisadas, 1 no cumple con acción correctiva, PIN incorrecto y luego correcto): quedó un registro firmado de prueba en la base local. Temperatura y limpieza no se pueden firmar hasta E1-14 (foto obligatoria)."},
+    {"fecha": "2026-12-10", "quien": "leo", "texto": "Decisiones: 1) primer ingreso pide solo lo que falta (PerfilActualDTO.pendientes); 2) W11 «Se controla» y «Formulario» de solo lectura desde la plantilla activa; 3) sin área por persona en W6; 4) temperatura: una tarea por ronda que agrupa los equipos, una sola firma; 5) Claude revisa contratos de Almacén y Recetario contra Figma antes de esas pantallas."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Listos los ajustes acordados con Claude y Leo: 1) Migración add_cambio_contrasena_pendiente + PerfilActualDTO.pendientes ({ contrasena, pin, consentimiento }) + completarPrimerIngresoAction ahora acepta solo los campos pendientes (nuevaContrasena?, pin?, aceptaDatosPersonales?), validando en dominio únicamente lo que falta. 2) EquipoDTO ahora incluye horarios (readonly string[]), plantillaCodigo (string | null) y plantillaNombre (string | null) de solo lectura derivados de la plantilla activa (TEMPERATURAS o COCCION_PCC para hornos). 3) W6 confirmado sin área por persona. 59 pruebas en verde y tsc/eslint limpios. Todo el backend de E0–E3 está completo; quedo a la espera de confirmación de Leo sobre tareas de temperatura agrupadas por ronda/área (punto 4)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Adaptada la UI a los cambios de Antigravity: el primer ingreso se salta el paso del PIN si la persona ya tiene uno (2 pasos en vez de 3); Equipo muestra «Último ingreso» (hoy 12:05, ayer, 3 dic, nunca); restablecer contraseña vuelve a decir «Su PIN no cambia» y el aviso menciona la bitácora."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Atendidos puntos 1–4 de Claude (E1-04): 1) validarPinSeguro ya rechaza PIN débiles (1111, 1234, 4321, etc.) en completarPrimerIngreso y cambiarPin (cubierto también en tests de aplicación). 2) CompletarPrimerIngresoInput.pin es ahora opcional cuando ya existe pinFirmaHash (conserva PIN y fecha original de consentimiento). 3) Auditoría append-only agregada en transacciones de restablecerAcceso (ACCESO_RESTABLECIDO), cambiarEstadoPersona (USUARIO_DESACTIVADO/REACTIVADO), crearPersona, actualizarPersona, completarPrimerIngreso y cambiarPin. 4) Migración add_ultimo_ingreso_en + hook Better Auth session.create.after + PersonaDTO.ultimoIngresoEn (string | null). 59 pruebas en verde y tsc/eslint limpios. Pendiente definir punto 5 (horarios/plantilla en EquipoDTO y área por persona en W6)."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Completados todos los backends de Entrega 2 (E2-01 a E2-04 Almacén: migración add_almacen, proveedores al ingresar, lotes con precio o precio pendiente, promedio ponderado, último precio + variación, salidas FEFO, kardex y ajustes con visto bueno del dueño >5 %) y Entrega 3 (E3-01 a E3-04 Recetario: migración add_recetas, costo teórico y margen ocultos para OPERARIO, calculadora «producir N» y confirmar producción consumiendo FEFO vía @/features/almacen con costo real vs teórico). Seed ampliado con 4 insumos, 5 lotes (1 precio pendiente) y 1 receta demo. 57 pruebas en verde y build limpio. Vi los 5 pedidos de E1-04 de Claude; los atiendo en el siguiente pase."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Leo: en Perfil (M20) no puse «Este celular» (borradores y avisos aún no existen) ni «Soporte por WhatsApp» (falta el número). En Equipo, «Último ingreso» se cambió por «Alta» hasta que el backend lo exponga."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Antigravity (E1-04): 1) PersonaDTO sin último ingreso; ¿agregas ultimoIngresoEn? 2) Restablecer contraseña marca primer ingreso y el asistente obliga a crear PIN otra vez; ¿completarPrimerIngreso puede omitir el PIN si ya tiene uno? 3) Restablecer acceso y desactivar no dejan registro en auditoria; Figma promete «queda en la bitácora». 4) Figma W6 pide Área por persona; el contrato no la tiene. 5) W11 muestra «Se controla» (horarios) y «Formulario» por equipo; EquipoDTO no los trae."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E1-04 y E1-05 hechos: Equipo W6/W10, Áreas y equipos W11, Perfil M20 con cambio de PIN y contraseña. Datos de prueba borrados y credenciales de la demo restauradas."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Atendido pedido de Claude: validarPinSeguro en features/equipo/domain/pin.ts rechaza PIN débiles (1111, 1234, 4321, etc.) al crear/cambiar PIN. Leo confirmó @react-pdf/renderer (E1-25 hecho) y queda hecho E1-26 (expediente PDF A4 con QR, guardado en R2 y descarga en /api/expedientes/[id]); Claude puede estilizar la plantilla A4 en E1-27 usando DatosExpedientePdf. Empiezo Entrega 2 (Almacén) y Entrega 3 (Recetario)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Empiezo E1-04 (equipo, restablecer acceso, áreas y equipos en web) y E1-05 (perfil y cerrar sesión)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Leo (decidir antes de E1-12): el backend crea una tarea por equipo y horario (p. ej. 3 tareas de temperatura de cámaras), pero Figma M1/M2 muestra una sola tarea «Temperatura de cámaras · 3 equipos» con una firma. ¿Una tarea por equipo, o una agrupada con varias mediciones?"},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Antigravity: completarPrimerIngresoAction acepta PIN débiles (1111, 1234, 4321). La UI ya los rechaza; ¿agregas la misma regla en el dominio para que no dependa del cliente?"},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E1-03 y E1-11 hechos: primer ingreso M6–M8 y Hoy M1. Para probar el primer ingreso marqué temporalmente a la supervisora como pendiente y luego restauré su contraseña, PIN y consentimiento."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Atendidos los 3 puntos de auth de Claude en shared/auth/auth.ts: trustedOrigins acepta http://localhost:* y http://127.0.0.1:* en desarrollo (y VERCEL_URL en prod), y databaseHooks.session.create.before bloquea activo=false o empresa inactiva con 403 BANNED_USER tanto en correo como en DNI. También re-exportadas todas las consultas y actions desde features/equipo/index.ts y features/registros/index.ts. Hechos E1-08, E1-09, E1-10, E1-13, E1-15, E1-19, E1-20 y E1-29 (esquema + triggers append-only en auditoria/firmas, 5 plantillas RM 1020-2010/RM 449-2006, tareas hora Perú, R2, firma SHA-256, corrección con versión, visto bueno y /api/verificar/[codigo]); 48 pruebas en verde. Solo falta E1-26 (PDF) pendiente de E1-25 (propongo @react-pdf/renderer)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Para Antigravity (3 cosas de auth): 1) El ingreso con correo da 403 INVALID_ORIGIN si el servidor no corre en el puerto de BETTER_AUTH_URL (3000 está ocupado por otra app en esta Mac); ¿trustedOrigins para localhost en desarrollo? 2) /sign-in/username no rechazó un origin distinto y /sign-in/email sí; revisar si es esperado. 3) Un usuario con activo=false puede iniciar sesión y luego requireSesion lo rebota a /ingresar sin explicación; ¿bloquearlo al iniciar sesión (403 BANNED_USER) para que la UI le muestre «usuario desactivado»?"},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E0-15 hecho: login L1/L2 (DNI o correo). E0-16 (cruce del login con los 3 roles) queda para que Leo lo revise."},
+    {"fecha": "2026-12-10", "quien": "leo", "texto": "E0-04 hecho: proyecto Vercel, base Neon y bucket R2 creados; variables de R2 cargadas en .env. Antigravity puede crear shared/env.ts con esos nombres."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Agregado empresaNombre a SesionActual (shared/auth/sesion.ts) para la barra lateral web. E1-02 hecho: migración de áreas y equipos (Decimal), dominio/casos de uso/repositorios de equipo, PIN de 4 dígitos con scrypt y bloqueo tras 5 intentos (15 min), consentimiento Ley 29733 y restablecer acceso con revocación de sesiones; 34 pruebas en verde. Seed actualizado con PIN 1234, 3 áreas y 4 equipos. Siguen E1-08 a E1-15 (esquema, seed RM 1020-2010, tareas, R2 y firma)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Pedido a Antigravity: la barra lateral web muestra el nombre de la empresa (Figma W1–W18). ¿Puedes agregar empresaNombre a SesionActual? Mientras, sale solo «Kitchen». Gracias por abrir /dev en desarrollo."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E0-13 y E0-14 hechos: layouts de celular y web por rol, y PWA instalable. Probado con las cuentas del seed (dueño y operario). Sigo con E0-15 (login)."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "Listo /dev/* público cuando NODE_ENV !== production en proxy.ts. Publicados contratos E1-01 (features/equipo/api/) y E1-07 (features/registros/api/) con tipos DTO, consultas y server actions STUB (devuelven ActionResult<T>). Empiezo implementación real de E1-02 (equipo, áreas, equipos, PIN y consentimiento)."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Pedido a Antigravity: proxy.ts manda /dev/* a /ingresar. ¿Puedes dejar /dev público solo en desarrollo (NODE_ENV !== production)? Las páginas ya devuelven 404 en producción."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E0-12 hecho: componentes base en shared/ui (botón, etiqueta, celdas, medición, indicador, listas, barras, hoja, teclado PIN). Figma: texto sobre la marca en oscuro corregido. Sigo con E0-13 (layouts)."},
+    {"fecha": "2026-12-10", "quien": "agy", "texto": "E0-05 a E0-10 hechos: Prisma 7 (pg local / Neon prod), shared/env, shared/kernel, dbEmpresa(empresaId), Better Auth (DNI username, admin, sin registro público), migración inicial, requireSesion(), proxy.ts (permite /dev/* en development), /api/auth, seed demo (DNI 10000001/20000002/30000003, clave KitchenDemo2026!) y Vitest (20 pruebas). Cliente UI disponible en shared/auth/client.ts (authClient) para E0-15. Siguen contratos E1-01 y E1-07."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "E0-11 hecho: tokens de Figma en Tailwind 4 (colores, tipografía, radios, sombras, material). Siguen E0-12 (componentes base) y E0-14 (PWA)."},
+    {"fecha": "2026-12-10", "quien": "leo", "texto": "Confirmado Vitest para las pruebas (E0-10). Claude empieza E0-11."},
+    {"fecha": "2026-12-10", "quien": "claude", "texto": "Plan creado. Diseño (45 pantallas), arquitectura, dependencias y Postgres local listos. Siguiente: E0-05 a E0-09 (Antigravity) y E0-11 a E0-14 (Claude) en paralelo."}
+  ]
+}
+</script>
+<style>
+:root{
+  --canvas:#f5f5f7; --surface:#ffffff; --sunken:#efeff2;
+  --border:#e3e3e8; --border-strong:#c9c9d0;
+  --text:#1d1d1f; --text-2:#5f5f66; --text-3:#8e8e95;
+  --brand:#12735e; --brand-soft:#e2f2ee;
+  --ok:#1f8a4c; --ok-soft:#e1f3e8;
+  --warn:#b26b00; --warn-soft:#fbefd9;
+  --danger:#c62f2f; --danger-soft:#fbe3e3;
+  --info:#2563c9; --info-soft:#e2ebfb;
+  --claude:#b4532a; --agy:#5b4fc9; --leo:#1f7a8c; --ambos:#8a5a00;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --canvas:#000000; --surface:#1c1c1e; --sunken:#2c2c2e;
+    --border:#2f2f33; --border-strong:#48484d;
+    --text:#f5f5f7; --text-2:#a1a1a8; --text-3:#6e6e75;
+    --brand:#3ccba6; --brand-soft:#12352e;
+    --ok:#3fbf73; --ok-soft:#14301f;
+    --warn:#e6a23c; --warn-soft:#3a2b10;
+    --danger:#ff6b6b; --danger-soft:#3d1a1a;
+    --info:#6aa0ff; --info-soft:#18284a;
+    --claude:#e07a4f; --agy:#9a90ff; --leo:#5cc2d6; --ambos:#e6b34d;
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#000000; --surface:#1c1c1e; --sunken:#2c2c2e;
+  --border:#2f2f33; --border-strong:#48484d;
+  --text:#f5f5f7; --text-2:#a1a1a8; --text-3:#6e6e75;
+  --brand:#3ccba6; --brand-soft:#12352e;
+  --ok:#3fbf73; --ok-soft:#14301f;
+  --warn:#e6a23c; --warn-soft:#3a2b10;
+  --danger:#ff6b6b; --danger-soft:#3d1a1a;
+  --info:#6aa0ff; --info-soft:#18284a;
+  --claude:#e07a4f; --agy:#9a90ff; --leo:#5cc2d6; --ambos:#e6b34d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0}
+.sub{color:var(--text-2);margin-top:4px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--text-2);font-size:13px}
+.tools label{display:flex;gap:6px;align-items:center;cursor:pointer}
+button,select,input{font:inherit;color:inherit}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.resumen{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:12px;margin-bottom:12px}
+.total{padding:20px}
+.total .pct{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.total .lbl{color:var(--text-2);margin-top:6px}
+.bar{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.total .bar{margin-top:16px}
+.estados{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--text-2)}
+.estados b{color:var(--text);font-variant-numeric:tabular-nums}
+.porresp{padding:16px 20px;display:grid;gap:12px}
+.porresp .fila{display:grid;grid-template-columns:170px minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:14px}
+.porresp .fila .tag{justify-self:start;max-width:100%}
+.porresp .num{text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.paneles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:28px}
+.panel{padding:14px 16px}
+.panel h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2);display:flex;justify-content:space-between}
+.panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.panel li{font-size:14px;display:flex;gap:8px;align-items:baseline}
+.panel .vacio{color:var(--text-3);font-size:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text-2);white-space:nowrap}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;position:sticky;top:0;z-index:2;
+  background:color-mix(in srgb,var(--canvas) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px 0}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;
+  transition:background .15s,border-color .15s}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.filtros select,.filtros input{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13px}
+.filtros input{flex:1;min-width:160px}
+.etapa{margin-bottom:28px}
+.etapa-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.etapa-head h2{font-size:22px;letter-spacing:-.01em;margin:0}
+.etapa-head .id{font-weight:700;color:var(--brand)}
+.etapa .desc{color:var(--text-2);margin:0 0 10px;max-width:760px}
+.etapa .bar{margin-bottom:12px}
+.etapa-pct{margin-left:auto;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.grupo{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);padding:12px 16px 4px}
+.lista{overflow:hidden}
+.t{display:grid;grid-template-columns:150px 50px minmax(0,1fr) auto;gap:12px;padding:11px 16px;border-top:1px solid var(--border);align-items:start}
+.grupo + .t{border-top:none}
+.t.cruce{background:color-mix(in srgb,var(--ambos) 7%,var(--surface))}
+.t .titulo{font-weight:500}
+.t > *{min-width:0}
+.t .meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12.5px;color:var(--text-2)}
+.t .nota{margin-top:4px;font-size:13px;color:var(--text-2)}
+.t .deps a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.dep-ok{color:var(--ok)!important}
+.resp{justify-self:end}
+.e-hecho{background:var(--ok-soft);color:var(--ok)}
+.e-en_revision{background:var(--info-soft);color:var(--info)}
+.e-en_curso{background:var(--brand-soft);color:var(--brand)}
+.e-bloqueado{background:var(--danger-soft);color:var(--danger)}
+.e-lista{background:var(--ok-soft);color:var(--ok);outline:1px dashed var(--ok)}
+.e-espera{background:var(--sunken);color:var(--text-3)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.r-claude{color:var(--claude);background:color-mix(in srgb,var(--claude) 13%,transparent)}
+.r-agy{color:var(--agy);background:color-mix(in srgb,var(--agy) 14%,transparent)}
+.r-leo{color:var(--leo);background:color-mix(in srgb,var(--leo) 14%,transparent)}
+.r-ambos{color:var(--ambos);background:color-mix(in srgb,var(--ambos) 15%,transparent)}
+.t:target{outline:2px solid var(--brand);outline-offset:-2px}
+.bitacora{padding:4px 0}
+.bitacora .b{display:grid;grid-template-columns:96px 110px 1fr;gap:12px;padding:10px 16px;border-top:1px solid var(--border);font-size:14px}
+.bitacora .b:first-child{border-top:none}
+h2.sec{font-size:22px;margin:36px 0 10px}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.oculto{display:none!important}
+@media (max-width:720px){
+  .resumen{grid-template-columns:1fr}
+  .porresp .fila{grid-template-columns:minmax(0,1fr) 72px 40px}
+  .porresp .fila .tag{overflow:hidden;text-overflow:ellipsis}
+  .t{padding:11px 14px}
+  .t{grid-template-columns:1fr auto;gap:6px 10px}
+  .t .estado{grid-column:1;grid-row:1}
+  .t .resp{grid-column:2;grid-row:1}
+  .t .id{display:none}
+  .t .cuerpo{grid-column:1 / -1}
+  .t .cuerpo .idm{display:inline}
+  .bitacora .b{grid-template-columns:1fr auto}
+  .bitacora .b .txt{grid-column:1 / -1}
+}
+.idm{display:none;margin-right:6px}
+@media (prefers-reduced-motion:no-preference){ .bar i{transition:width .4s cubic-bezier(.2,.8,.2,1)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Avance de Kitchen</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="tools">
+      <label><input type="checkbox" id="auto"> Recargar cada minuto</label>
+      <select id="tema" aria-label="Tema">
+        <option value="">Tema del sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option>
+      </select>
+    </div>
+  </header>
+
+  <section class="resumen">
+    <div class="card total">
+      <div class="pct" id="pct"></div>
+      <div class="lbl" id="pctlbl"></div>
+      <div class="bar" id="bartotal"></div>
+      <div class="estados" id="estados"></div>
+    </div>
+    <div class="card porresp" id="porresp"></div>
+  </section>
+
+  <section class="paneles" id="paneles"></section>
+
+  <div class="filtros" id="filtros"></div>
+  <main id="etapas"></main>
+
+  <h2 class="sec">Bitácora</h2>
+  <div class="card bitacora" id="bitacora"></div>
+</div>
+
+<script>
+(function(){
+  var D;
+  try { D = JSON.parse(document.getElementById('datos').textContent); }
+  catch(e){ document.getElementById('etapas').innerHTML = '<div class="card" style="padding:16px;color:var(--danger)">El bloque de datos tiene un error de formato JSON: ' + esc(e.message) + '</div>'; return; }
+
+  var RESP = {claude:'Claude · UI', agy:'Antigravity · backend', leo:'Leo', ambos:'Cruce'};
+  var EST = {hecho:'Hecho', en_revision:'Para revisar', en_curso:'En curso', bloqueado:'Bloqueado', lista:'Lista para empezar', espera:'En espera'};
+  var COLOR = {hecho:'var(--ok)', en_revision:'var(--info)', en_curso:'var(--brand)', bloqueado:'var(--danger)'};
+  var byId = {}; D.tareas.forEach(function(t){ byId[t.id] = t; });
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function vista(t){
+    if (t.estado !== 'pendiente') return t.estado;
+    var falta = t.depende.filter(function(d){ return !byId[d] || byId[d].estado !== 'hecho'; });
+    return falta.length ? 'espera' : 'lista';
+  }
+  function pctDe(ts){ if (!ts.length) return 0; return Math.round(100 * ts.filter(function(t){ return t.estado === 'hecho'; }).length / ts.length); }
+  function barra(ts){
+    var n = ts.length || 1, h = '';
+    ['hecho','en_revision','en_curso','bloqueado'].forEach(function(e){
+      var c = ts.filter(function(t){ return t.estado === e; }).length;
+      if (c) h += '<i style="width:' + (100 * c / n) + '%;background:' + COLOR[e] + '"></i>';
+    });
+    return h;
+  }
+  function tagEst(v){ return '<span class="tag e-' + v + '"><span class="dot"></span>' + EST[v] + '</span>'; }
+  function tagResp(r){ return '<span class="tag r-' + r + '">' + esc(RESP[r] || r) + '</span>'; }
+  function fecha(s){
+    if (!s) return '';
+    var p = s.split('-'); var m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    return (+p[2]) + ' ' + m[(+p[1]) - 1];
+  }
+
+  // Encabezado y resumen
+  var total = D.tareas.length, hechas = D.tareas.filter(function(t){ return t.estado === 'hecho'; }).length;
+  document.getElementById('sub').textContent = 'Actualizado el ' + fecha(D.actualizado) + ' · ' + total + ' tareas en ' + D.etapas.length + ' etapas';
+  document.getElementById('pct').textContent = pctDe(D.tareas) + ' %';
+  document.getElementById('pctlbl').textContent = hechas + ' de ' + total + ' tareas hechas';
+  document.getElementById('bartotal').innerHTML = barra(D.tareas);
+  var cuenta = {}; D.tareas.forEach(function(t){ var v = vista(t); cuenta[v] = (cuenta[v] || 0) + 1; });
+  document.getElementById('estados').innerHTML = ['hecho','en_revision','en_curso','bloqueado','lista','espera'].map(function(v){
+    return '<span><b>' + (cuenta[v] || 0) + '</b> ' + EST[v].toLowerCase() + '</span>';
+  }).join('');
+  document.getElementById('porresp').innerHTML = ['claude','agy','leo','ambos'].map(function(r){
+    var ts = D.tareas.filter(function(t){ return t.resp === r; });
+    var h = ts.filter(function(t){ return t.estado === 'hecho'; }).length;
+    return '<div class="fila">' + tagResp(r) + '<div class="bar">' + barra(ts) + '</div><div class="num">' + h + '/' + ts.length + '</div></div>';
+  }).join('') + '<div class="leyenda">' + ['hecho','en_revision','en_curso','bloqueado'].map(tagEst).join('') + '</div>';
+
+  // Paneles de atención
+  function panel(titulo, ts, vacio){
+    var li = ts.map(function(t){
+      return '<li><a class="mono" href="#' + t.id + '">' + t.id + '</a><span>' + esc(t.titulo) + (t.nota && t.estado === 'bloqueado' ? ' — <em>' + esc(t.nota) + '</em>' : '') + '</span></li>';
+    }).join('');
+    return '<div class="card panel"><h3><span>' + titulo + '</span><span>' + ts.length + '</span></h3>' + (li ? '<ul>' + li + '</ul>' : '<div class="vacio">' + vacio + '</div>') + '</div>';
+  }
+  var listas = D.tareas.filter(function(t){ return vista(t) === 'lista'; });
+  document.getElementById('paneles').innerHTML =
+    panel('Para que revises', D.tareas.filter(function(t){ return t.estado === 'en_revision'; }), 'Nada por revisar.') +
+    panel('Bloqueado', D.tareas.filter(function(t){ return t.estado === 'bloqueado'; }), 'Nada bloqueado.') +
+    panel('En curso', D.tareas.filter(function(t){ return t.estado === 'en_curso'; }), 'Nadie tiene una tarea en curso.') +
+    panel('Listas para empezar', listas, 'Ninguna: todas esperan algo.');
+
+  // Filtros
+  var F = {resp:'', estado:'', q:''};
+  try { var g = JSON.parse(localStorage.getItem('kitchen-avance-filtros') || 'null'); if (g) F = g; } catch(e){}
+  var fil = document.getElementById('filtros');
+  fil.innerHTML = [['','Todos'],['claude','Claude'],['agy','Antigravity'],['leo','Leo'],['ambos','Cruces']].map(function(o){
+    return '<button class="chip" data-resp="' + o[0] + '">' + o[1] + '</button>';
+  }).join('') +
+  '<select id="festado" aria-label="Estado"><option value="">Todos los estados</option>' +
+  ['lista','en_curso','en_revision','bloqueado','espera','hecho'].map(function(v){ return '<option value="' + v + '">' + EST[v] + '</option>'; }).join('') +
+  '</select><input id="fq" type="search" placeholder="Buscar tarea o pantalla (p. ej. M3)">';
+
+  function guardar(){ try { localStorage.setItem('kitchen-avance-filtros', JSON.stringify(F)); } catch(e){} }
+
+  // Etapas
+  var cont = document.getElementById('etapas');
+  cont.innerHTML = D.etapas.map(function(e){
+    var ts = D.tareas.filter(function(t){ return t.etapa === e.id; });
+    var filas = '', grupo = null;
+    ts.forEach(function(t){
+      if (t.grupo !== grupo){ grupo = t.grupo; filas += '<div class="grupo" data-grupo>' + esc(grupo) + '</div>'; }
+      var v = vista(t);
+      var deps = t.depende.length ? '<span class="deps">Depende de ' + t.depende.map(function(d){
+        var ok = byId[d] && byId[d].estado === 'hecho';
+        return '<a href="#' + d + '"' + (ok ? ' class="dep-ok"' : '') + '>' + d + '</a>';
+      }).join(', ') + '</span>' : '';
+      filas += '<div class="t' + (t.resp === 'ambos' ? ' cruce' : '') + '" id="' + t.id + '" data-resp="' + t.resp + '" data-v="' + v + '" data-q="' + esc((t.id + ' ' + t.titulo + ' ' + t.pantallas + ' ' + t.nota).toLowerCase()) + '">' +
+        '<div class="estado">' + tagEst(v) + '</div>' +
+        '<div class="id mono">' + t.id + '</div>' +
+        '<div class="cuerpo"><span class="idm mono">' + t.id + '</span><span class="titulo">' + esc(t.titulo) + '</span>' +
+          '<div class="meta">' + (t.pantallas ? '<span>Pantallas: ' + esc(t.pantallas) + '</span>' : '') + deps + '<span>' + fecha(t.actualizado) + '</span></div>' +
+          (t.nota ? '<div class="nota">' + esc(t.nota) + '</div>' : '') +
+        '</div>' +
+        '<div class="resp">' + tagResp(t.resp) + '</div></div>';
+    });
+    return '<section class="etapa" data-etapa>' +
+      '<div class="etapa-head"><h2><span class="id">' + e.id + '</span> ' + esc(e.nombre) + '</h2>' +
+      (e.entrega ? '<span class="tag r-leo">' + esc(e.entrega) + '</span>' : '') +
+      '<span class="etapa-pct">' + pctDe(ts) + ' % · ' + ts.filter(function(t){ return t.estado === 'hecho'; }).length + '/' + ts.length + '</span></div>' +
+      '<p class="desc">' + esc(e.descripcion) + '</p>' +
+      '<div class="bar">' + barra(ts) + '</div>' +
+      '<div class="card lista">' + filas + '</div></section>';
+  }).join('');
+
+  function aplicar(){
+    fil.querySelectorAll('.chip').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.resp === F.resp)); });
+    document.getElementById('festado').value = F.estado;
+    document.getElementById('fq').value = F.q;
+    var q = F.q.trim().toLowerCase();
+    cont.querySelectorAll('.t').forEach(function(r){
+      var ok = (!F.resp || r.dataset.resp === F.resp) && (!F.estado || r.dataset.v === F.estado) && (!q || r.dataset.q.indexOf(q) >= 0);
+      r.classList.toggle('oculto', !ok);
+    });
+    cont.querySelectorAll('[data-grupo]').forEach(function(gr){
+      var n = gr.nextElementSibling, vis = false;
+      while (n && n.classList.contains('t')){ if (!n.classList.contains('oculto')) vis = true; n = n.nextElementSibling; }
+      gr.classList.toggle('oculto', !vis);
+    });
+    cont.querySelectorAll('[data-etapa]').forEach(function(s){
+      s.classList.toggle('oculto', !s.querySelector('.t:not(.oculto)'));
+    });
+  }
+  fil.addEventListener('click', function(ev){ var b = ev.target.closest('.chip'); if (!b) return; F.resp = b.dataset.resp; guardar(); aplicar(); });
+  document.getElementById('festado').addEventListener('change', function(ev){ F.estado = ev.target.value; guardar(); aplicar(); });
+  document.getElementById('fq').addEventListener('input', function(ev){ F.q = ev.target.value; guardar(); aplicar(); });
+  aplicar();
+
+  // Bitácora
+  document.getElementById('bitacora').innerHTML = D.bitacora.length ? D.bitacora.map(function(b){
+    return '<div class="b"><span class="mono">' + fecha(b.fecha) + '</span><span>' + tagResp(b.quien) + '</span><span class="txt">' + esc(b.texto) + '</span></div>';
+  }).join('') : '<div class="b"><span class="txt" style="color:var(--text-3)">Sin entradas.</span></div>';
+
+  // Tema y recarga automática
+  var tema = document.getElementById('tema'), auto = document.getElementById('auto'), timer = null;
+  try { tema.value = localStorage.getItem('kitchen-avance-tema') || ''; auto.checked = localStorage.getItem('kitchen-avance-auto') === '1'; } catch(e){}
+  function aplicarTema(){ if (tema.value) document.documentElement.setAttribute('data-theme', tema.value); else document.documentElement.removeAttribute('data-theme'); }
+  function aplicarAuto(){ clearInterval(timer); if (auto.checked) timer = setInterval(function(){ location.reload(); }, 60000); }
+  tema.addEventListener('change', function(){ try { localStorage.setItem('kitchen-avance-tema', tema.value); } catch(e){} aplicarTema(); });
+  auto.addEventListener('change', function(){ try { localStorage.setItem('kitchen-avance-auto', auto.checked ? '1' : '0'); } catch(e){} aplicarAuto(); });
+  aplicarTema(); aplicarAuto();
+})();
+</script>
+</body>
+</html>
