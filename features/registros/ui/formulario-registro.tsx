@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Avatar, BarraInferior, Boton, CeldaVerificacion, EtiquetaEstado, Hoja, Icono, Lista, Medicion, SeccionLista, TecladoPin, cn, iconoSeguro } from "@/shared/ui";
 import { firmarRegistroAction } from "../api/actions";
 import type { CampoPlantillaDTO, ContextoFormularioTareaDTO } from "../api/tipos";
+import { SelectorFotos, type Foto } from "./selector-fotos";
 import { aNumero, numeroFuera, rangoDe, textoRango, vacio, verificacionFuera, type EquipoRango, type Motivo } from "./evaluar";
 
 type Props = {
@@ -41,6 +42,8 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
   const [generales, setGenerales] = useState<Respuestas>({});
   const [checklists, setChecklists] = useState<Record<string, Checklist>>({});
   const [accion, setAccion] = useState("");
+  const [fotosRegistro, setFotosRegistro] = useState<Foto[]>([]);
+  const [fotosAccion, setFotosAccion] = useState<Foto[]>([]);
   const [firmando, setFirmando] = useState(false);
 
   const ponerEquipo = (equipoId: string, clave: string, v: unknown) => setPorEquipo((p) => ({ ...p, [equipoId]: { ...p[equipoId], [clave]: v } }));
@@ -97,8 +100,18 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
   const fueraDeRango = motivos.length > 0;
   const faltaAccion = fueraDeRango && accion.trim().length < 5;
   // Las fotos llegan con E1-14 (cámara y subida a R2). Hasta entonces, una plantilla con foto obligatoria no se puede firmar.
-  const faltaFoto = plantilla.fotoObligatoria;
-  const puedeFirmar = faltan.length === 0 && !faltaAccion && !faltaFoto;
+  const listas = (fotos: Foto[]) => fotos.filter((f) => f.estado === "lista").map((f) => f.evidenciaId!);
+  const idsRegistro = listas(fotosRegistro);
+  const idsAccion = fueraDeRango ? listas(fotosAccion) : [];
+  const fotosActivas = [...fotosRegistro, ...(fueraDeRango ? fotosAccion : [])];
+  const estadoFotos: EstadoFotos = fotosActivas.some((f) => f.estado === "subiendo")
+    ? "subiendo"
+    : fotosActivas.some((f) => f.estado === "error")
+      ? "error"
+      : plantilla.fotoObligatoria && idsRegistro.length === 0
+        ? "falta"
+        : "ok";
+  const puedeFirmar = faltan.length === 0 && !faltaAccion && estadoFotos === "ok";
 
   function armarValores(): Record<string, unknown> {
     const valores: Record<string, unknown> = {};
@@ -161,20 +174,21 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
         />
 
         {plantilla.fotoObligatoria ? (
-          <SeccionLista titulo="Foto de evidencia" accesorio={<EtiquetaEstado tono="neutral">Obligatoria</EtiquetaEstado>}>
-            <div className="flex items-center gap-3 rounded-lg bg-surface p-4">
-              <span className="flex size-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong text-fg-tertiary">
-                <Icono nombre="camera" tamano={22} />
-                <span className="text-caption">Foto</span>
-              </span>
-              <p className="text-footnote text-fg-secondary">La cámara se activa en la siguiente entrega. Mientras, este registro no se puede firmar.</p>
+          <SeccionLista titulo="Foto de evidencia" accesorio={<EtiquetaEstado tono={idsRegistro.length > 0 ? "ok" : "neutral"}>Obligatoria</EtiquetaEstado>}>
+            <div className="rounded-lg bg-surface p-4">
+              <SelectorFotos
+                tipo="REGISTRO"
+                fotos={fotosRegistro}
+                onCambio={setFotosRegistro}
+                ayuda={plantilla.categoria === "TEMPERATURAS" ? "Que se lea el termómetro de cada equipo." : "Del área ya limpia, como la deja para el siguiente turno."}
+              />
             </div>
           </SeccionLista>
         ) : null}
 
         {fueraDeRango ? (
           <SeccionLista titulo="Acción correctiva" accesorio={<EtiquetaEstado tono="alerta">Obligatoria</EtiquetaEstado>}>
-            <AccionCorrectiva motivos={motivos} valor={accion} onCambio={setAccion} />
+            <AccionCorrectiva motivos={motivos} valor={accion} onCambio={setAccion} fotos={fotosAccion} onFotos={setFotosAccion} />
           </SeccionLista>
         ) : null}
       </div>
@@ -187,7 +201,7 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
               Firmarás como {firmante.nombre} · {firmante.rol}
             </>
           ) : (
-            <span className={cn(faltaAccion && faltan.length === 0 && "text-danger")}>{razonBloqueo(faltan, faltaAccion, faltaFoto)}</span>
+            <span className={cn(faltan.length === 0 && (faltaAccion || estadoFotos === "error") && "text-danger")}>{razonBloqueo(faltan, faltaAccion, estadoFotos)}</span>
           )}
         </p>
         <Boton completo estilo={puedeFirmar ? "relleno" : "gris"} disabled={!puedeFirmar} onClick={() => setFirmando(true)}>
@@ -201,7 +215,7 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
         titulo={tarea?.titulo ?? plantilla.nombre}
         icono={plantilla.icono}
         referencia={`${plantilla.codigo} v${plantilla.version}`}
-        resumen={{ dentro, fuera: motivos.length, revisadas: camposGenerales.some((c) => c.tipo === "persona_checklist") ? revisadas : null }}
+        resumen={{ dentro, fuera: motivos.length, revisadas: camposGenerales.some((c) => c.tipo === "persona_checklist") ? revisadas : null, fotos: idsRegistro.length + idsAccion.length }}
         onFirmar={async (pin) => {
           const r = await firmarRegistroAction({
             tareaId: tarea?.id,
@@ -210,8 +224,8 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
             areaId: tarea?.areaId ?? undefined,
             equipoId: contexto.equipo?.id,
             valores: armarValores(),
-            evidenciasIds: [],
-            accionCorrectiva: fueraDeRango ? { descripcion: accion.trim(), evidenciasIds: [] } : undefined,
+            evidenciasIds: idsRegistro,
+            accionCorrectiva: fueraDeRango ? { descripcion: accion.trim(), evidenciasIds: idsAccion } : undefined,
             pin,
             dispositivo: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 200) : undefined,
           });
@@ -225,11 +239,15 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
   );
 }
 
-function razonBloqueo(faltan: string[], faltaAccion: boolean, faltaFoto: boolean): string {
+type EstadoFotos = "ok" | "falta" | "subiendo" | "error";
+
+function razonBloqueo(faltan: string[], faltaAccion: boolean, fotos: EstadoFotos): string {
   if (faltan.length === 1) return `Falta: ${faltan[0]}`;
   if (faltan.length > 1) return `Faltan ${faltan.length} respuestas`;
   if (faltaAccion) return "Escribe qué hiciste con lo que salió fuera de rango";
-  if (faltaFoto) return "Falta la foto de evidencia";
+  if (fotos === "falta") return "Falta la foto de evidencia";
+  if (fotos === "subiendo") return "Subiendo fotos…";
+  if (fotos === "error") return "Una foto no se subió: reintenta o quítala";
   return "";
 }
 
@@ -493,7 +511,19 @@ function TarjetaPersona({
 
 // ── Acción correctiva ───────────────────────────────────────────────────────────────
 
-function AccionCorrectiva({ motivos, valor, onCambio }: { motivos: Motivo[]; valor: string; onCambio: (v: string) => void }) {
+function AccionCorrectiva({
+  motivos,
+  valor,
+  onCambio,
+  fotos,
+  onFotos,
+}: {
+  motivos: Motivo[];
+  valor: string;
+  onCambio: (v: string) => void;
+  fotos: Foto[];
+  onFotos: (actualizar: (fotos: Foto[]) => Foto[]) => void;
+}) {
   const id = useId();
   const pregunta = motivos.length === 1 ? `¿Qué hiciste con «${motivos[0]!.texto}»?` : "¿Qué hiciste con lo que salió fuera de rango?";
   return (
@@ -519,6 +549,7 @@ function AccionCorrectiva({ motivos, valor, onCambio }: { motivos: Motivo[]; val
         placeholder="Ej. Regulé el termostato a 3 °C y pasé los lácteos a la Cámara 1. Vuelvo a medir a las 14:00."
         className="w-full resize-none bg-transparent text-body outline-none placeholder:text-fg-tertiary"
       />
+      <SelectorFotos tipo="ACCION_CORRECTIVA" fotos={fotos} onCambio={onFotos} ayuda="Opcional: una foto de cómo quedó." />
     </div>
   );
 }
@@ -539,7 +570,7 @@ function HojaFirma({
   titulo: string;
   icono: string;
   referencia: string;
-  resumen: { dentro: number; fuera: number; revisadas: number | null };
+  resumen: { dentro: number; fuera: number; revisadas: number | null; fotos: number };
   onFirmar: (pin: string) => Promise<string | null>;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -594,6 +625,12 @@ function HojaFirma({
             <li className="flex items-center gap-2">
               <Icono nombre="shield" tamano={16} className="text-warn" />
               {resumen.fuera} fuera de rango, con acción correctiva
+            </li>
+          ) : null}
+          {resumen.fotos > 0 ? (
+            <li className="flex items-center gap-2">
+              <Icono nombre="camera" tamano={16} className="text-fg-secondary" />
+              {resumen.fotos} {resumen.fotos === 1 ? "foto adjunta" : "fotos adjuntas"}
             </li>
           ) : null}
         </ul>
