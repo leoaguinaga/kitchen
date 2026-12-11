@@ -15,6 +15,7 @@ describe("expediente-pdf (@react-pdf/renderer)", () => {
       expedienteId: "exp_test_0001",
       empresaNombre: "Pastelería Demo S.A.C.",
       empresaRuc: "20601234567",
+      empresaDocumento: null,
       rangoDesde: "2026-12-01",
       rangoHasta: "2026-12-10",
       generadoEnLima: "10/12/2026 11:45",

@@ -1038,7 +1038,7 @@ export const verificacionPublicaRepoPrisma: VerificacionPublicaRepositorio = {
     const r = await prisma.registro.findUnique({
       where: { codigoVerificacion: limpio },
       include: {
-        empresa: { select: { nombre: true, ruc: true } },
+        empresa: { select: { nombre: true, ruc: true, documentoTitular: true } },
         plantilla: { select: { codigo: true, nombre: true, norma: true } },
         firmas: {
           where: { tipo: { in: ["OPERARIO", "CORRECCION"] } },
@@ -1056,6 +1056,7 @@ export const verificacionPublicaRepoPrisma: VerificacionPublicaRepositorio = {
       codigoVerificacion: r.codigoVerificacion,
       empresaNombre: r.empresa.nombre,
       empresaRuc: r.empresa.ruc,
+      empresaDocumento: r.empresa.documentoTitular,
       plantillaCodigo: r.plantilla.codigo,
       plantillaNombre: r.plantilla.nombre,
       plantillaNorma: r.plantilla.norma,

@@ -332,6 +332,8 @@ export interface VerificacionPublicaDTO {
   readonly codigoVerificacion: string;
   readonly empresaNombre: string;
   readonly empresaRuc: string | null;
+  /** DNI o carné del dueño, solo para empresas sin RUC. */
+  readonly empresaDocumento: string | null;
   readonly plantillaCodigo: string;
   readonly plantillaNombre: string;
   readonly plantillaNorma: string | null;

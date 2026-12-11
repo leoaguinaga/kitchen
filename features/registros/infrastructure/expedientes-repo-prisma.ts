@@ -65,7 +65,7 @@ export async function generarYGuardarExpedientePdf(
   const [empresa, generador, registrosRaw] = await Promise.all([
     db.empresa.findUnique({
       where: { id: ctx.empresaId },
-      select: { nombre: true, ruc: true },
+      select: { nombre: true, ruc: true, documentoTitular: true },
     }),
     db.user.findUnique({
       where: { id: ctx.usuarioId },
@@ -156,6 +156,7 @@ export async function generarYGuardarExpedientePdf(
     expedienteId,
     empresaNombre: empresa.nombre,
     empresaRuc: empresa.ruc,
+    empresaDocumento: empresa.documentoTitular,
     rangoDesde: input.desde,
     rangoHasta: input.hasta,
     generadoEnLima: formatearFechaHoraLima(ahora),

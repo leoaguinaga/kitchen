@@ -40,6 +40,7 @@ export interface DatosExpedientePdf {
   readonly expedienteId: string;
   readonly empresaNombre: string;
   readonly empresaRuc: string | null;
+  readonly empresaDocumento: string | null;
   readonly rangoDesde: string;
   readonly rangoHasta: string;
   readonly generadoEnLima: string;
@@ -240,7 +241,7 @@ export function ExpedientePdfDocument({ datos }: { datos: DatosExpedientePdf }) 
             <Text style={styles.title}>Expediente de Inocuidad</Text>
             <Text style={styles.subtitle}>
               {datos.empresaNombre}
-              {datos.empresaRuc ? ` · RUC ${datos.empresaRuc}` : ""}
+              {datos.empresaRuc ? ` · RUC ${datos.empresaRuc}` : datos.empresaDocumento ? ` · Documento ${datos.empresaDocumento}` : ""}
             </Text>
           </View>
           <View style={styles.metaRight}>
