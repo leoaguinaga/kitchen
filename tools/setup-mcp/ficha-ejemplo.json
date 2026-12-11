@@ -1,0 +1,26 @@
+{
+  "empresa": { "nombre": "Pastelería Prueba MCP S.A.C.", "ruc": "20999888771" },
+  "personal": [
+    { "nombre": "Rosa Quispe", "dni": "70111222", "rol": "DUENO" },
+    { "nombre": "Jorge Salas", "dni": "70111223", "rol": "SUPERVISOR" },
+    { "nombre": "Ana Torres", "dni": "70111224", "rol": "OPERARIO" }
+  ],
+  "areas": [
+    { "nombre": "Producción", "equipos": [
+      { "nombre": "Cámara de frío 1", "codigo": "CF-01", "tipo": "CAMARA_FRIO", "tMin": 0, "tMax": 4 },
+      { "nombre": "Horno rotativo", "tipo": "HORNO", "tMin": 150, "tMax": 220 } ] },
+    { "nombre": "Despacho", "equipos": [
+      { "nombre": "Vitrina principal", "tipo": "VITRINA_FRIA", "tMin": 2, "tMax": 6 } ] }
+  ],
+  "insumos": [
+    { "nombre": "Harina pastelera", "categoria": "Secos", "unidad": "g", "stockMinimo": 5000,
+      "stockInicial": { "cantidad": 25000, "codigoLote": "INICIAL-2026-12", "fechaVencimiento": "2027-03-01", "precioTotal": 95, "proveedor": "Molino Andino" } },
+    { "nombre": "Huevos", "categoria": "Frescos", "unidad": "u", "stockMinimo": 60,
+      "stockInicial": { "cantidad": 180, "codigoLote": "INICIAL-2026-12", "fechaVencimiento": "2026-12-28" } },
+    { "nombre": "Azúcar rubia", "categoria": "Secos", "unidad": "g" }
+  ],
+  "recetas": [
+    { "nombre": "Bizcocho base", "rendimientoUnidades": 2, "unidadRendimiento": "torta", "precioVenta": 45,
+      "ingredientes": [ { "insumo": "Harina pastelera", "cantidad": 500 }, { "insumo": "huevos", "cantidad": 8 }, { "insumo": "Azucar rubia", "cantidad": 400 } ] }
+  ]
+}
