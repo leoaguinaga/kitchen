@@ -1,16 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
-import { Avatar, BarraInferior, Boton, CeldaVerificacion, EtiquetaEstado, Hoja, Icono, Lista, Medicion, SeccionLista, TecladoPin, cn, iconoSeguro } from "@/shared/ui";
+import { useEffect, useId, useState } from "react";
+import { Avatar, Aviso, BarraInferior, Boton, CeldaVerificacion, EtiquetaEstado, Hoja, Icono, Lista, Medicion, SeccionLista, TecladoPin, cn, iconoSeguro, useEnLinea } from "@/shared/ui";
 import { firmarRegistroAction } from "../api/actions";
-import type { CampoPlantillaDTO, ContextoFormularioTareaDTO } from "../api/tipos";
+import type { CampoPlantillaDTO, ContextoFormularioTareaDTO, RegistroFirmadoResultadoDTO } from "../api/tipos";
+import { borrarBorrador, claveBorrador, guardarBorrador, leerBorrador, type FotoBorrador } from "./borradores";
+import { BloqueRecepcion, CLAVES_RECEPCION, evaluarRecepcion, type DatosRecepcion } from "./recepcion";
+import { RegistroFirmado } from "./registro-firmado";
 import { SelectorFotos, type Foto } from "./selector-fotos";
 import { aNumero, numeroFuera, rangoDe, textoRango, vacio, verificacionFuera, type EquipoRango, type Motivo } from "./evaluar";
 
 type Props = {
   contexto: ContextoFormularioTareaDTO;
   firmante: { nombre: string; rol: string };
+  /** Para separar los borradores de cada persona en un celular compartido. */
+  usuarioId: string;
+  /**
+   * M5 · Recepción con precio: insumos y proveedores de almacén, y la acción que crea el lote al firmar.
+   * La acción llega como prop desde la página (el index de almacén también exporta consultas solo de servidor).
+   */
+  recepcion?: DatosRecepcion & {
+    registrarIngreso: (input: NonNullable<ReturnType<typeof evaluarRecepcion>["ingreso"]> & { registroRecepcionId: string }) => Promise<{ ok: true; data: { codigoLote: string } } | { ok: false; mensaje: string }>;
+  };
 };
 
 type Respuestas = Record<string, unknown>;
@@ -22,8 +33,7 @@ type Checklist = Record<string, Record<string, "si" | "no">>;
  * Temperaturas: una medición por equipo. Si la tarea es de un solo equipo (como genera hoy el backend) se envían los
  * valores planos; si agrupa varios equipos, van en `porEquipo` (formato propuesto a Antigravity, ver avance.html).
  */
-export function FormularioRegistro({ contexto, firmante }: Props) {
-  const router = useRouter();
+export function FormularioRegistro({ contexto, firmante, usuarioId, recepcion }: Props) {
   const { tarea, plantilla } = contexto;
 
   // Equipos que se miden en este registro.
@@ -37,6 +47,8 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
   // Campos que se repiten por equipo (temperatura y verificaciones del equipo) y campos generales.
   const camposPorEquipo = equipos.length > 0 ? plantilla.campos.filter((c) => c.tipo === "numero" || c.tipo === "verificacion") : [];
   const camposGenerales = plantilla.campos.filter((c) => !camposPorEquipo.includes(c));
+  const esRecepcion = Boolean(recepcion) && plantilla.categoria === "RECEPCION";
+  const deRecepcion = (c: CampoPlantillaDTO) => esRecepcion && (CLAVES_RECEPCION as readonly string[]).includes(c.clave);
 
   const [porEquipo, setPorEquipo] = useState<Record<string, Respuestas>>({});
   const [generales, setGenerales] = useState<Respuestas>({});
@@ -45,6 +57,62 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
   const [fotosRegistro, setFotosRegistro] = useState<Foto[]>([]);
   const [fotosAccion, setFotosAccion] = useState<Foto[]>([]);
   const [firmando, setFirmando] = useState(false);
+  const [firmado, setFirmado] = useState<RegistroFirmadoResultadoDTO | null>(null);
+  const [ingreso, setIngreso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const enLinea = useEnLinea();
+
+  // ── Borrador en el celular (E1-17) ────────────────────────────────────────────────
+  const clave = tarea ? claveBorrador(usuarioId, tarea.id) : null;
+  const [borrador, setBorrador] = useState<{ cargado: boolean; guardadoEn: number | null; recuperado: number | null }>({
+    cargado: !clave,
+    guardadoEn: null,
+    recuperado: null,
+  });
+
+  useEffect(() => {
+    if (!clave) return;
+    let vivo = true;
+    void leerBorrador(clave).then((b) => {
+      if (!vivo) return;
+      if (b) {
+        setPorEquipo(b.porEquipo);
+        setGenerales(b.generales);
+        setChecklists(b.checklists);
+        setAccion(b.accion);
+        setFotosRegistro(b.fotosRegistro.map(aFoto));
+        setFotosAccion(b.fotosAccion.map(aFoto));
+      }
+      setBorrador({ cargado: true, guardadoEn: b?.guardadoEn ?? null, recuperado: b?.guardadoEn ?? null });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [clave]);
+
+  useEffect(() => {
+    if (!clave || !borrador.cargado || firmado) return;
+    const nada =
+      Object.keys(porEquipo).length === 0 &&
+      Object.keys(generales).length === 0 &&
+      Object.keys(checklists).length === 0 &&
+      !accion &&
+      fotosRegistro.length === 0 &&
+      fotosAccion.length === 0;
+    const t = setTimeout(() => {
+      if (nada) return;
+      const guardadoEn = Date.now();
+      void guardarBorrador(clave, {
+        porEquipo,
+        generales,
+        checklists,
+        accion,
+        fotosRegistro: fotosRegistro.map(aFotoBorrador),
+        fotosAccion: fotosAccion.map(aFotoBorrador),
+        guardadoEn,
+      }).then((ok) => ok && setBorrador((b) => ({ ...b, guardadoEn })));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [clave, borrador.cargado, firmado, porEquipo, generales, checklists, accion, fotosRegistro, fotosAccion]);
 
   const ponerEquipo = (equipoId: string, clave: string, v: unknown) => setPorEquipo((p) => ({ ...p, [equipoId]: { ...p[equipoId], [clave]: v } }));
   const ponerGeneral = (clave: string, v: unknown) => setGenerales((p) => ({ ...p, [clave]: v }));
@@ -71,8 +139,11 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
 
   const personas = contexto.personasActivas;
   let revisadas = 0;
+  const rec = recepcion && esRecepcion ? evaluarRecepcion(generales, recepcion) : null;
+  if (rec) faltan.push(...rec.faltan);
   for (const c of camposGenerales) {
     const v = generales[c.clave];
+    if (deRecepcion(c)) continue;
     if (c.tipo === "persona_checklist") {
       const items = c.items ?? [];
       const lista = checklists[c.clave] ?? {};
@@ -111,7 +182,8 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
       : plantilla.fotoObligatoria && idsRegistro.length === 0
         ? "falta"
         : "ok";
-  const puedeFirmar = faltan.length === 0 && !faltaAccion && estadoFotos === "ok";
+  const completo = faltan.length === 0 && !faltaAccion && estadoFotos === "ok";
+  const puedeFirmar = completo && enLinea;
 
   function armarValores(): Record<string, unknown> {
     const valores: Record<string, unknown> = {};
@@ -136,13 +208,47 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
     return valores;
   }
 
-  const textoBoton = camposGenerales.some((c) => c.tipo === "persona_checklist")
+  const textoBoton = esRecepcion
+    ? "Firmar recepción"
+    : camposGenerales.some((c) => c.tipo === "persona_checklist")
     ? `Firmar revisión (${revisadas} de ${personas.length})`
     : "Firmar y enviar";
+
+  if (firmado) {
+    return (
+      <RegistroFirmado
+        registroId={firmado.registroId}
+        codigoVerificacion={firmado.codigoVerificacion}
+        firmadoEn={firmado.firmadoEn}
+        fueraDeRango={firmado.fueraDeRango}
+        titulo={tarea?.titulo ?? plantilla.nombre}
+        hora={tarea?.horaProgramada ?? null}
+        firmante={`${firmante.nombre} · ${firmante.rol}`}
+        fotos={idsRegistro.length + idsAccion.length}
+        volver={esRecepcion ? { href: "/almacen", etiqueta: "Volver a Almacén" } : undefined}
+        extra={
+          ingreso ? (
+            <Aviso tono={ingreso.ok ? "ok" : "alerta"} icono="package" titulo={ingreso.ok ? "Lote creado en almacén" : "El lote no se creó en almacén"}>
+              {ingreso.texto}
+            </Aviso>
+          ) : null
+        }
+      />
+    );
+  }
 
   return (
     <>
       <div className="flex flex-col gap-6 px-4 pb-44 lg:px-0">
+        {!enLinea ? (
+          <Aviso tono="alerta" titulo="Sin señal en esta zona">
+            Lo que llenes se guarda en este celular. Para firmar necesitas conexión: la hora de la firma la pone el servidor.
+          </Aviso>
+        ) : borrador.recuperado ? (
+          <Aviso tono="info" icono="pen" titulo={`Seguimos donde lo dejaste (${horaCorta(borrador.recuperado)})`}>
+            Lo que habías llenado estaba guardado en este celular.
+          </Aviso>
+        ) : null}
         <header className="flex flex-col gap-2 pt-1">
           <h1 className="text-large-title text-balance">{tarea?.titulo ?? plantilla.nombre}</h1>
           {tarea?.subtitulo ? <p className="text-subheadline text-fg-secondary">{tarea.subtitulo}</p> : null}
@@ -162,8 +268,10 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
           </div>
         ) : null}
 
+        {recepcion && esRecepcion ? <BloqueRecepcion respuestas={generales} onCambio={ponerGeneral} datos={recepcion} /> : null}
+
         <CamposGenerales
-          campos={camposGenerales}
+          campos={camposGenerales.filter((c) => !deRecepcion(c))}
           respuestas={generales}
           onCambio={ponerGeneral}
           personas={personas}
@@ -180,7 +288,13 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
                 tipo="REGISTRO"
                 fotos={fotosRegistro}
                 onCambio={setFotosRegistro}
-                ayuda={plantilla.categoria === "TEMPERATURAS" ? "Que se lea el termómetro de cada equipo." : "Del área ya limpia, como la deja para el siguiente turno."}
+                ayuda={
+                  plantilla.categoria === "TEMPERATURAS"
+                    ? "Que se lea el termómetro de cada equipo."
+                    : plantilla.categoria === "RECEPCION"
+                      ? "Del producto con su rotulado y lote a la vista."
+                      : "Del área ya limpia, como la deja para el siguiente turno."
+                }
               />
             </div>
           </SeccionLista>
@@ -195,7 +309,17 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
 
       <BarraInferior>
         <p className="flex items-center justify-center gap-1.5 text-footnote text-fg-secondary">
-          {puedeFirmar ? (
+          {!enLinea ? (
+            <span className="flex items-center gap-1.5 text-warn">
+              <Icono nombre="wifi-off" tamano={14} />
+              {borrador.guardadoEn ? `Sin señal · borrador guardado a las ${horaCorta(borrador.guardadoEn)}` : "Sin señal · lo que llenes se guarda aquí"}
+            </span>
+          ) : puedeFirmar && rec?.ingreso ? (
+            <>
+              <Icono nombre="package" tamano={14} />
+              Al firmar se crea el lote {rec.ingreso.codigoLote} en almacén
+            </>
+          ) : puedeFirmar ? (
             <>
               <Icono nombre="pen" tamano={14} />
               Firmarás como {firmante.nombre} · {firmante.rol}
@@ -205,7 +329,7 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
           )}
         </p>
         <Boton completo estilo={puedeFirmar ? "relleno" : "gris"} disabled={!puedeFirmar} onClick={() => setFirmando(true)}>
-          {textoBoton}
+          {!enLinea && completo ? "Firmar cuando vuelva la señal" : textoBoton}
         </Boton>
       </BarraInferior>
 
@@ -216,6 +340,7 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
         icono={plantilla.icono}
         referencia={`${plantilla.codigo} v${plantilla.version}`}
         resumen={{ dentro, fuera: motivos.length, revisadas: camposGenerales.some((c) => c.tipo === "persona_checklist") ? revisadas : null, fotos: idsRegistro.length + idsAccion.length }}
+        enLinea={enLinea}
         onFirmar={async (pin) => {
           const r = await firmarRegistroAction({
             tareaId: tarea?.id,
@@ -229,9 +354,24 @@ export function FormularioRegistro({ contexto, firmante }: Props) {
             pin,
             dispositivo: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 200) : undefined,
           });
-          if (!r.ok) return r.mensaje;
-          router.replace("/hoy");
-          router.refresh();
+          if (!r.ok) return { codigo: r.codigo, mensaje: r.mensaje };
+          if (clave) await borrarBorrador(clave);
+          if (recepcion && rec?.ingreso) {
+            // El registro ya quedó firmado; si almacén falla, se avisa y el lote se registra a mano desde Almacén.
+            try {
+              const i = await recepcion.registrarIngreso({ ...rec.ingreso, registroRecepcionId: r.data.registroId });
+              setIngreso(
+                i.ok
+                  ? { ok: true, texto: `Lote ${i.data.codigoLote}${rec.sinPrecio ? " con precio pendiente: lo completa administración." : " con su precio."}` }
+                  : { ok: false, texto: `${i.mensaje} El registro sí quedó firmado; avisa al supervisor para registrar el ingreso.` },
+              );
+            } catch {
+              setIngreso({ ok: false, texto: "Se perdió la conexión al crear el lote. El registro sí quedó firmado; avisa al supervisor." });
+            }
+          }
+          setFirmando(false);
+          setFirmado(r.data);
+          window.scrollTo({ top: 0 });
           return null;
         }}
       />
@@ -554,7 +694,9 @@ function AccionCorrectiva({
   );
 }
 
-// ── Firma (versión básica; E1-16 agrega estados de sin señal y bloqueo) ──────────────
+// ── Firma (M3 / M10) ────────────────────────────────────────────────────────────────
+
+type FalloFirma = { codigo: string; mensaje: string };
 
 function HojaFirma({
   abierta,
@@ -563,6 +705,7 @@ function HojaFirma({
   icono,
   referencia,
   resumen,
+  enLinea,
   onFirmar,
 }: {
   abierta: boolean;
@@ -571,28 +714,39 @@ function HojaFirma({
   icono: string;
   referencia: string;
   resumen: { dentro: number; fuera: number; revisadas: number | null; fotos: number };
-  onFirmar: (pin: string) => Promise<string | null>;
+  enLinea: boolean;
+  onFirmar: (pin: string) => Promise<FalloFirma | null>;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<FalloFirma | null>(null);
   const [intento, setIntento] = useState(0);
   const [enviando, setEnviando] = useState(false);
-  const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Lima" }).format(new Date());
+  const hora = formatoHoraCorta.format(new Date());
+  const bloqueado = fallo?.codigo === "PIN_BLOQUEADO";
 
   async function completar(pin: string) {
     setEnviando(true);
-    const mensaje = await onFirmar(pin);
+    let r: FalloFirma | null;
+    try {
+      r = await onFirmar(pin);
+    } catch {
+      // La acción del servidor no respondió: casi siempre es la señal.
+      r = { codigo: "SIN_SENAL", mensaje: "No hay señal. Tu registro sigue guardado; firma cuando vuelva la conexión." };
+    }
     setEnviando(false);
-    if (mensaje) {
-      setError(mensaje);
+    if (r) {
+      setFallo(r);
       setIntento((n) => n + 1);
     }
   }
+
+  const sinSenal = !enLinea || fallo?.codigo === "SIN_SENAL";
+  const mensaje = !enLinea ? "Sin señal. Firma cuando vuelva la conexión." : fallo?.mensaje;
 
   return (
     <Hoja
       abierta={abierta}
       onCerrar={() => {
-        setError(null);
+        if (!bloqueado) setFallo(null);
         onCerrar();
       }}
       titulo="Firma electrónica"
@@ -635,11 +789,56 @@ function HojaFirma({
           ) : null}
         </ul>
       </div>
-      <TecladoPin key={intento} error={Boolean(error)} mensajeError={error ?? undefined} deshabilitado={enviando} onCompletar={completar} />
+      {bloqueado ? (
+        <Aviso tono="peligro" icono="lock" titulo="PIN bloqueado por 15 minutos">
+          Pasaron 5 intentos. Pide a tu supervisor o al dueño que restablezca tu PIN desde Equipo. Lo que llenaste sigue guardado en este celular.
+        </Aviso>
+      ) : null}
+      <TecladoPin
+        key={intento}
+        error={Boolean(mensaje) && !bloqueado}
+        mensajeError={mensaje ?? undefined}
+        instruccion={bloqueado ? "Firma bloqueada" : undefined}
+        deshabilitado={enviando || bloqueado || sinSenal}
+        onCompletar={completar}
+        nota={
+          fallo?.codigo === "PIN_INCORRECTO"
+            ? "Tras 5 intentos el PIN se bloquea 15 minutos. Si no lo recuerdas, pide a tu supervisor que lo restablezca: tus registros no se pierden."
+            : undefined
+        }
+      />
+      {fallo?.codigo === "SIN_SENAL" && enLinea ? (
+        <Boton estilo="gris" completo onClick={() => setFallo(null)}>
+          Volver a intentar
+        </Boton>
+      ) : null}
       <p className="flex gap-2 text-footnote text-fg-secondary">
         <Icono nombre="lock" tamano={14} className="mt-0.5 shrink-0" />
         Al firmar, el registro queda sellado con fecha, hora y huella SHA-256 y ya no se puede editar. Firma electrónica según Ley 27269.
       </p>
     </Hoja>
   );
+}
+
+// ── Utilidades ──────────────────────────────────────────────────────────────────────
+
+const formatoHoraCorta = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Lima" });
+function horaCorta(ms: number): string {
+  return formatoHoraCorta.format(new Date(ms));
+}
+
+function aFoto(f: FotoBorrador): Foto {
+  return {
+    clave: f.clave,
+    url: URL.createObjectURL(f.blob),
+    blob: f.blob,
+    tomadaEn: new Date(f.tomadaEn),
+    estado: f.evidenciaId ? "lista" : "espera",
+    avance: f.evidenciaId ? 100 : 0,
+    evidenciaId: f.evidenciaId,
+  };
+}
+
+function aFotoBorrador(f: Foto): FotoBorrador {
+  return { clave: f.clave, blob: f.blob, tomadaEn: f.tomadaEn.getTime(), evidenciaId: f.estado === "lista" ? f.evidenciaId : undefined };
 }

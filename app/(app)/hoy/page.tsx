@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { TareaHoyDTO } from "@/features/registros";
-import { obtenerTareasHoy } from "@/features/registros/api/consultas";
+import { listarInsumos, listarLotesPrecioPendiente } from "@/features/almacen/api/consultas";
+import { obtenerPanelDueno, obtenerTareasHoy } from "@/features/registros/api/consultas";
+import { CeldaTareaHoy, horaLima } from "@/features/registros/ui/celda-tarea-hoy";
+import { ResumenDueno, type AlertaExtra } from "@/features/registros/ui/resumen-dueno";
 import { requireSesion } from "@/shared/auth";
-import { Avatar, CeldaTarea, Icono, iconoSeguro, Lista, Progreso, SeccionLista, TituloGrande } from "@/shared/ui";
-import { EnConstruccion } from "../en-construccion";
+import { Avatar, Icono, Lista, Progreso, SeccionLista, TituloGrande } from "@/shared/ui";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -19,10 +21,9 @@ export default function Hoy() {
 
 async function Contenido() {
   const sesion = await requireSesion();
-  // El resumen del dueño (M4) llega en E1-21.
-  if (sesion.rol === "DUENO") return <EnConstruccion titulo="Resumen" icono="home" etapa="E1 · Registros (E1-21)" />;
+  if (sesion.rol === "DUENO") return <Resumen empresa={sesion.empresaNombre} />;
 
-  const hoy = await obtenerTareasHoy();
+  const [hoy, panel] = await Promise.all([obtenerTareasHoy(), sesion.rol === "SUPERVISOR" ? obtenerPanelDueno() : Promise.resolve(null)]);
   const ahora = horaLima();
   const vencidas = hoy.tareas.filter((t) => t.estado === "VENCIDA");
   const pendientes = hoy.tareas.filter((t) => t.estado === "PENDIENTE");
@@ -44,6 +45,17 @@ async function Contenido() {
       />
 
       <div className="flex flex-col gap-6 px-4 lg:max-w-2xl lg:px-0">
+        {panel && panel.pendientesVistoBueno > 0 ? (
+          <Link href="/registros?resultado=visto&vista=equipo" className="flex items-center gap-3 rounded-lg bg-info-soft p-4 transition-transform duration-150 active:scale-[0.99]">
+            <Icono nombre="bell" tamano={20} className="shrink-0 text-info" />
+            <span className="min-w-0 flex-1 text-subheadline">
+              <span className="font-semibold">
+                {panel.pendientesVistoBueno === 1 ? "1 acción correctiva espera" : `${panel.pendientesVistoBueno} acciones correctivas esperan`} tu visto bueno
+              </span>
+            </span>
+            <Icono nombre="chevron-right" tamano={16} className="text-fg-tertiary" />
+          </Link>
+        ) : null}
         {hoy.total === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-lg bg-surface px-6 py-10 text-center">
             <span className="flex size-11 items-center justify-center rounded-md bg-brand-soft text-brand">
@@ -90,7 +102,7 @@ async function Contenido() {
                 </summary>
                 <Lista className="mt-2">
                   {hechas.map((t) => (
-                    <Celda key={t.id} tarea={t} />
+                    <CeldaTareaHoy key={t.id} tarea={t} />
                   ))}
                 </Lista>
               </details>
@@ -102,37 +114,48 @@ async function Contenido() {
   );
 }
 
+/** M4 / W7 · Resumen del dueño. */
+async function Resumen({ empresa }: { empresa: string }) {
+  const [panel, hoy, insumos, sinPrecio] = await Promise.all([
+    obtenerPanelDueno(),
+    obtenerTareasHoy(),
+    listarInsumos({ soloActivos: true }).catch(() => []),
+    listarLotesPrecioPendiente().catch(() => []),
+  ]);
+  const porVencer = insumos.filter((i) => i.porVencer);
+  const extras: AlertaExtra[] = [];
+  if (porVencer.length > 0)
+    extras.push({
+      id: "por-vencer",
+      icono: "package",
+      titulo: porVencer.length === 1 ? `${porVencer[0].nombre} por vencer` : `${porVencer.length} insumos por vencer`,
+      subtitulo: porVencer.map((i) => i.nombre).slice(0, 3).join(", "),
+      etiqueta: { tono: "pendiente", texto: "7 días" },
+      href: "/almacen",
+    });
+  if (sinPrecio.length > 0)
+    extras.push({
+      id: "sin-precio",
+      icono: "package",
+      titulo: sinPrecio.length === 1 ? "1 lote con precio pendiente" : `${sinPrecio.length} lotes con precio pendiente`,
+      subtitulo: "Complétalo con la factura",
+      etiqueta: { tono: "info", texto: "Completar" },
+      href: "/almacen",
+    });
+  return <ResumenDueno empresa={empresa} panel={panel} tareas={hoy.tareas} insumosPorVencer={porVencer.length} extras={extras} />;
+}
+
 function Grupo({ id, titulo, tareas }: { id: string; titulo: string; tareas: TareaHoyDTO[] }) {
   if (tareas.length === 0) return null;
   return (
     <SeccionLista id={id} titulo={titulo} accesorio={tareas.length}>
       <Lista>
         {tareas.map((t) => (
-          <Celda key={t.id} tarea={t} />
+          <CeldaTareaHoy key={t.id} tarea={t} />
         ))}
       </Lista>
     </SeccionLista>
   );
-}
-
-function Celda({ tarea: t }: { tarea: TareaHoyDTO }) {
-  const estado =
-    t.estado === "VENCIDA"
-      ? { tono: "alerta" as const, texto: "Vencido" }
-      : t.estado === "HECHA"
-        ? t.fueraDeRango
-          ? { tono: "alerta" as const, texto: "Fuera de rango" }
-          : { tono: "ok" as const, texto: "Firmado" }
-        : t.horaProgramada <= horaLima()
-          ? { tono: "pendiente" as const, texto: "Pendiente" }
-          : { tono: "neutral" as const, texto: t.horaProgramada };
-  const href = t.estado === "HECHA" ? (t.registroId ? `/registros/${t.registroId}` : undefined) : `/hoy/${t.id}`;
-  return <CeldaTarea icono={iconoSeguro(t.icono)} titulo={t.titulo} subtitulo={t.subtitulo} estado={estado} href={href} />;
-}
-
-/** Hora actual en Lima como "HH:mm", para comparar con horaProgramada. */
-function horaLima(): string {
-  return new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 }
 
 /** "2026-12-10" → "Jueves 10 de diciembre". */

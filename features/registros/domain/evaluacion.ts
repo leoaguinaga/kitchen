@@ -97,9 +97,14 @@ export function evaluarValoresRegistro(params: {
           `Falta registrar la medición de «${eq.nombre}».`,
         );
       }
+      const { porEquipo: _subIgnorado, ...valoresEntrada } = entrada as Record<
+        string,
+        unknown
+      >;
+      void _subIgnorado;
       const sub = evaluarValoresRegistro({
         campos: camposPorEquipo,
-        valores: entrada as Record<string, unknown>,
+        valores: valoresEntrada,
         rangoEquipo:
           Number.isFinite(eq.tMin) && Number.isFinite(eq.tMax)
             ? { tMin: eq.tMin, tMax: eq.tMax }
@@ -111,9 +116,11 @@ export function evaluarValoresRegistro(params: {
     }
 
     if (camposGenerales.length > 0) {
+      const { porEquipo: _ignorado, ...valoresGenerales } = params.valores;
+      void _ignorado;
       const subGeneral = evaluarValoresRegistro({
         campos: camposGenerales,
-        valores: params.valores,
+        valores: valoresGenerales,
       });
       motivos.push(...subGeneral.motivos);
     }

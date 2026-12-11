@@ -19,6 +19,9 @@ function getR2Client(): { client: S3Client; bucket: string } {
         accessKeyId: r2.R2_ACCESS_KEY_ID,
         secretAccessKey: r2.R2_SECRET_ACCESS_KEY,
       },
+      // Evita que @aws-sdk/client-s3 >= 3.729 inyecte x-amz-checksum-crc32 en URLs firmadas para el navegador.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     });
   }
   return { client: cachedS3, bucket: r2.R2_BUCKET };

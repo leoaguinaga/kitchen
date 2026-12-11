@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- vistas previas locales (blob:), no pasan por el optimizador de imágenes. */
 
 import { useEffect, useId, useRef } from "react";
-import { Icono, cn } from "@/shared/ui";
+import { Icono, cn, useEnLinea } from "@/shared/ui";
 import { comprimirImagen, subirEvidencia, type TipoEvidencia } from "./fotos";
 
 export type Foto = {
@@ -12,7 +12,8 @@ export type Foto = {
   url: string;
   blob: Blob;
   tomadaEn: Date;
-  estado: "subiendo" | "lista" | "error";
+  /** "espera": tomada sin señal; sube sola cuando vuelve la conexión. */
+  estado: "subiendo" | "lista" | "error" | "espera";
   avance: number;
   evidenciaId?: string;
   error?: string;
@@ -39,6 +40,7 @@ const formatoHora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: 
 export function SelectorFotos({ tipo, fotos, onCambio, maximo = 4, ayuda, deshabilitado }: Props) {
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
+  const enLinea = useEnLinea();
 
   // Libera las vistas previas al salir de la pantalla.
   const urls = useRef<string[]>([]);
@@ -58,11 +60,23 @@ export function SelectorFotos({ tipo, fotos, onCambio, maximo = 4, ayuda, deshab
         tomadaEn: foto.tomadaEn,
         onAvance: (avance) => cambiarFoto(foto.clave, { avance }),
       });
-      cambiarFoto(foto.clave, { estado: "lista", avance: 100, evidenciaId: evidencia.id });
+      cambiarFoto(foto.clave, {
+        estado: "lista",
+        avance: 100,
+        evidenciaId: evidencia.id,
+        tomadaEn: new Date(evidencia.tomadaEn),
+      });
     } catch (e) {
-      cambiarFoto(foto.clave, { estado: "error", error: e instanceof Error ? e.message : "No se pudo subir" });
+      if (!navigator.onLine) cambiarFoto(foto.clave, { estado: "espera", avance: 0 });
+      else cambiarFoto(foto.clave, { estado: "error", error: e instanceof Error ? e.message : "No se pudo subir" });
     }
   }
+
+  // Al volver la señal, sube las fotos que esperaban.
+  useEffect(() => {
+    if (!enLinea || deshabilitado) return;
+    for (const f of fotos) if (f.estado === "espera") void subir(f);
+  });
 
   async function elegir(archivos: FileList | null) {
     if (!archivos?.length) return;
@@ -74,11 +88,11 @@ export function SelectorFotos({ tipo, fotos, onCambio, maximo = 4, ayuda, deshab
       } catch {
         continue; // No es una imagen legible (p. ej. HEIC en un navegador que no lo abre): se ignora.
       }
-      // La foto recién tomada trae como fecha el momento de la captura.
-      const tomadaEn = archivo.lastModified ? new Date(archivo.lastModified) : new Date();
-      const foto: Foto = { clave: crypto.randomUUID(), url: URL.createObjectURL(blob), blob, tomadaEn, estado: "subiendo", avance: 0 };
+      // Se marca con la hora actual y al confirmar la subida se reemplaza por la hora oficial del servidor.
+      const tomadaEn = new Date();
+      const foto: Foto = { clave: crypto.randomUUID(), url: URL.createObjectURL(blob), blob, tomadaEn, estado: navigator.onLine ? "subiendo" : "espera", avance: 0 };
       onCambio((lista) => [...lista, foto]);
-      void subir(foto);
+      if (navigator.onLine) void subir(foto);
     }
     if (entrada.current) entrada.current.value = "";
   }
@@ -104,6 +118,11 @@ export function SelectorFotos({ tipo, fotos, onCambio, maximo = 4, ayuda, deshab
                   <Icono nombre="alert" tamano={18} />
                   Reintentar
                 </button>
+              ) : f.estado === "espera" ? (
+                <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-0.5 text-caption text-white">
+                  <Icono nombre="clock" tamano={12} />
+                  En espera
+                </span>
               ) : (
                 <span className="absolute inset-x-0 bottom-0 bg-black/45 py-0.5 text-center text-caption text-white tabular-nums">{formatoHora.format(f.tomadaEn)}</span>
               )}
@@ -146,6 +165,8 @@ export function SelectorFotos({ tipo, fotos, onCambio, maximo = 4, ayuda, deshab
         <p role="alert" className="text-footnote text-danger">
           Una foto no se subió ({fotos.find((f) => f.estado === "error")?.error}). Toca «Reintentar».
         </p>
+      ) : fotos.some((f) => f.estado === "espera") ? (
+        <p className="text-footnote text-fg-secondary">Las fotos se suben solas cuando vuelva la señal.</p>
       ) : ayuda ? (
         <p className="text-footnote text-fg-secondary">{ayuda}</p>
       ) : null}

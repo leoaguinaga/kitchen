@@ -47,7 +47,7 @@ export function verificacionFuera(campo: CampoPlantillaDTO, v: unknown): boolean
 
 export function textoRango(rango: { min?: number; max?: number }, unidad?: string): string {
   const u = unidad ? ` ${unidad}` : "";
-  const f = (n: number) => n.toLocaleString("es-PE", { maximumFractionDigits: 1 }).replace("-", "−");
+  const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",").replace("-", "−");
   if (rango.min !== undefined && rango.max !== undefined) return `${f(rango.min)} a ${f(rango.max)}${u}`;
   if (rango.max !== undefined) return `≤ ${f(rango.max)}${u}`;
   if (rango.min !== undefined) return `≥ ${f(rango.min)}${u}`;

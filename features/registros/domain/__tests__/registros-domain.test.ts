@@ -216,8 +216,18 @@ describe("features/registros/domain", () => {
       expect(fuera.motivos[0]).toContain("Congeladora");
 
       // Formato porEquipo (E1-12): { porEquipo: { [id]: { temperatura_c, puerta_sello_ok } }, observacion? }
+      // Incluye campo general ("observacion") para asegurar que no haya recursión infinita con porEquipo.
+      const camposTempConObs = [
+        ...camposTemp,
+        {
+          clave: "observacion",
+          etiqueta: "Observación",
+          tipo: "texto" as const,
+          requerido: false,
+        },
+      ];
       const okPorEquipo = evaluarValoresRegistro({
-        campos: camposTemp,
+        campos: camposTempConObs,
         valores: {
           porEquipo: {
             eq_1: { temperatura_c: 2.4, puerta_sello_ok: "si" },
@@ -230,7 +240,7 @@ describe("features/registros/domain", () => {
       expect(okPorEquipo.fueraDeRango).toBe(false);
 
       const fueraPorEquipo = evaluarValoresRegistro({
-        campos: camposTemp,
+        campos: camposTempConObs,
         valores: {
           porEquipo: {
             eq_1: { temperatura_c: 2.4, puerta_sello_ok: "si" },
