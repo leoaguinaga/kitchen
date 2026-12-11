@@ -42,3 +42,6 @@ next-env.d.ts
 
 # prisma generated client
 /shared/db/generated
+
+# alta de empresas (MCP local): fichas aplicadas y contraseñas temporales
+/.setup/

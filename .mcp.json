@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kitchen-setup-local": {
+      "command": "pnpm",
+      "args": ["exec", "tsx", "--conditions=react-server", "tools/setup-mcp/servidor.ts", "--entorno", "local"]
+    }
+  }
+}
