@@ -220,10 +220,18 @@
     60% { transform: translateX(-5px); }
     80% { transform: translateX(3px); }
   }
+
+  /* Registro firmado: el check entra con un pequeño rebote. */
+  --animate-aparecer: aparecer 0.5s var(--ease-out) both;
+  @keyframes aparecer {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sacudir {
+  .animate-sacudir,
+  .animate-aparecer {
     animation: none;
   }
 }

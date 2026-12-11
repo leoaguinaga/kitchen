@@ -31,7 +31,7 @@ async function Navegacion() {
         empresa={sesion.empresaNombre}
         usuario={{ nombre: sesion.nombre, rol: NOMBRE_ROL[sesion.rol], href: RUTAS.perfil }}
       />
-      <BarraPestanas className="lg:hidden" items={pestanasPara(sesion.rol)} ocultarEn={["/hoy/", "/perfil/"]} />
+      <BarraPestanas className="lg:hidden" items={pestanasPara(sesion.rol)} ocultarEn={["/hoy/", "/perfil/", "/registros/", "/almacen/", "/recetas/"]} />
     </>
   );
 }

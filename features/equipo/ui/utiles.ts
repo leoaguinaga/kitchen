@@ -66,7 +66,7 @@ export function fechaCorta(iso: string): string {
 }
 
 export function rangoTemperatura(tMin: number, tMax: number): string {
-  const f = (n: number) => n.toLocaleString("es-PE", { maximumFractionDigits: 1 }).replace("-", "−");
+  const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",").replace("-", "−");
   return `${f(tMin)} a ${f(tMax)} °C`;
 }
 

@@ -2,6 +2,7 @@ import {
   BookOpen, Calculator, Camera, Check, ChevronLeft, ChevronRight, ClipboardList, Clock, Copy, Delete,
   Ellipsis, FileText, Flame, GripVertical, House, Lock, Package, PenLine, Plus, Search, Shield, ShieldCheck,
   SlidersHorizontal, Sparkles, Thermometer, TriangleAlert, Truck, UserCheck, Bell, X, LogOut, LockOpen, MessageCircle,
+  WifiOff, Download, Eye, Calendar, Image, History, ArrowRight, QrCode, ExternalLink, Filter, Minus, TrendingUp, TrendingDown, Pencil,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +41,20 @@ const iconos = {
   "log-out": LogOut,
   unlock: LockOpen,
   message: MessageCircle,
+  "wifi-off": WifiOff,
+  download: Download,
+  eye: Eye,
+  calendar: Calendar,
+  image: Image,
+  history: History,
+  "arrow-right": ArrowRight,
+  qr: QrCode,
+  "external-link": ExternalLink,
+  filter: Filter,
+  minus: Minus,
+  "trending-up": TrendingUp,
+  "trending-down": TrendingDown,
+  pencil: Pencil,
 } satisfies Record<string, LucideIcon>;
 
 export type NombreIcono = keyof typeof iconos;

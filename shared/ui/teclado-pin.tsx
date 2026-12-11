@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "./cn";
 import { Icono } from "./icono";
 
@@ -17,12 +17,14 @@ type Props = {
   instruccion?: string;
   /** Texto del aviso cuando `error` es true (por defecto, "PIN incorrecto…"). */
   mensajeError?: string;
+  /** Texto bajo los puntos (Figma M10: qué pasa tras 5 intentos). */
+  nota?: ReactNode;
 };
 
 const teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "borrar"] as const;
 
 /** Figma: puntos del PIN + "teclado" de la hoja de firma. También acepta el teclado físico. */
-export function TecladoPin({ longitud = 4, onCompletar, error, deshabilitado, instruccion = "Ingresa tu PIN de firma", mensajeError = "PIN incorrecto. Inténtalo de nuevo." }: Props) {
+export function TecladoPin({ longitud = 4, onCompletar, error, deshabilitado, instruccion = "Ingresa tu PIN de firma", mensajeError = "PIN incorrecto. Inténtalo de nuevo.", nota }: Props) {
   const [pin, setPin] = useState("");
   // Fuente de verdad para pulsaciones rápidas: varias pueden llegar antes de que React vuelva a renderizar.
   const actual = useRef("");
@@ -63,6 +65,7 @@ export function TecladoPin({ longitud = 4, onCompletar, error, deshabilitado, in
           />
         ))}
       </div>
+      {nota ? <p className="text-center text-footnote text-fg-secondary text-pretty">{nota}</p> : null}
       <span className="sr-only" aria-live="polite">
         {pin.length} de {longitud} dígitos
       </span>
