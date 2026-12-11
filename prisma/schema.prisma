@@ -86,12 +86,14 @@ enum EstadoAjusteInventario {
 }
 
 model Empresa {
-  id            String   @id @default(cuid())
-  nombre        String
-  ruc           String?  @unique
-  activa        Boolean  @default(true)
-  creadoEn      DateTime @default(now()) @map("creado_en")
-  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  id               String   @id @default(cuid())
+  nombre           String
+  ruc              String?  @unique
+  /// DNI o carné de extranjería del dueño, para empresas sin RUC. Si hay RUC, este campo queda vacío.
+  documentoTitular String?  @unique @map("documento_titular")
+  activa           Boolean  @default(true)
+  creadoEn         DateTime @default(now()) @map("creado_en")
+  actualizadoEn    DateTime @updatedAt @map("actualizado_en")
 
   usuarios            User[]
   areas               Area[]
@@ -182,29 +184,29 @@ model User {
   banExpires DateTime? @map("ban_expires")
 
   // Extensiones de dominio Kitchen
-  empresaId              String    @map("empresa_id")
-  empresa                Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  empresaId                 String    @map("empresa_id")
+  empresa                   Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
   rol                       Rol       @default(OPERARIO)
   primerIngresoPendiente    Boolean   @default(true) @map("primer_ingreso_pendiente")
   cambioContrasenaPendiente Boolean   @default(true) @map("cambio_contrasena_pendiente")
   pinFirmaHash              String?   @map("pin_firma_hash")
-  pinIntentosFallidos    Int       @default(0) @map("pin_intentos_fallidos")
-  pinBloqueadoHasta      DateTime? @map("pin_bloqueado_hasta")
-  consentimientoDatosEn  DateTime? @map("consentimiento_datos_en")
-  ultimoIngresoEn        DateTime? @map("ultimo_ingreso_en")
-  activo                 Boolean   @default(true)
+  pinIntentosFallidos       Int       @default(0) @map("pin_intentos_fallidos")
+  pinBloqueadoHasta         DateTime? @map("pin_bloqueado_hasta")
+  consentimientoDatosEn     DateTime? @map("consentimiento_datos_en")
+  ultimoIngresoEn           DateTime? @map("ultimo_ingreso_en")
+  activo                    Boolean   @default(true)
 
-  sessions            Session[]
-  accounts            Account[]
-  evidenciasSubidas   Evidencia[]        @relation("EvidenciaSubidaPor")
-  vistosBuenosDados   AccionCorrectiva[] @relation("VistoBuenoPor")
-  firmas              Firma[]
-  auditorias          Auditoria[]
-  expedientes         Expediente[]
-  movimientosAlmacen  MovimientoAlmacen[]
-  ajustesSolicitados  AjusteInventario[] @relation("AjusteSolicitadoPor")
-  ajustesAprobados    AjusteInventario[] @relation("AjusteVistoBuenoPor")
-  ordenesProduccion   OrdenProduccion[]
+  sessions           Session[]
+  accounts           Account[]
+  evidenciasSubidas  Evidencia[]         @relation("EvidenciaSubidaPor")
+  vistosBuenosDados  AccionCorrectiva[]  @relation("VistoBuenoPor")
+  firmas             Firma[]
+  auditorias         Auditoria[]
+  expedientes        Expediente[]
+  movimientosAlmacen MovimientoAlmacen[]
+  ajustesSolicitados AjusteInventario[]  @relation("AjusteSolicitadoPor")
+  ajustesAprobados   AjusteInventario[]  @relation("AjusteVistoBuenoPor")
+  ordenesProduccion  OrdenProduccion[]
 
   @@index([empresaId])
   @@index([empresaId, rol])
@@ -504,25 +506,25 @@ model Insumo {
 }
 
 model Lote {
-  id                  String    @id @default(cuid())
-  empresaId           String    @map("empresa_id")
-  empresa             Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict)
-  insumoId            String    @map("insumo_id")
-  insumo              Insumo    @relation(fields: [insumoId], references: [id], onDelete: Restrict)
-  proveedorId         String?   @map("proveedor_id")
+  id                  String     @id @default(cuid())
+  empresaId           String     @map("empresa_id")
+  empresa             Empresa    @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  insumoId            String     @map("insumo_id")
+  insumo              Insumo     @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  proveedorId         String?    @map("proveedor_id")
   proveedor           Proveedor? @relation(fields: [proveedorId], references: [id], onDelete: SetNull)
-  registroRecepcionId String?   @map("registro_recepcion_id")
-  codigoLote          String    @map("codigo_lote")
+  registroRecepcionId String?    @map("registro_recepcion_id")
+  codigoLote          String     @map("codigo_lote")
   comprobante         String?
-  cantidadInicial     Int       @map("cantidad_inicial")
-  cantidadDisponible  Int       @map("cantidad_disponible")
-  fechaVencimiento    DateTime? @map("fecha_vencimiento")
-  precioTotal         Decimal?  @map("precio_total") @db.Decimal(12, 2)
-  precioUnitario      Decimal?  @map("precio_unitario") @db.Decimal(12, 6)
-  moneda              String    @default("PEN")
-  precioPendiente     Boolean   @default(false) @map("precio_pendiente")
-  creadoEn            DateTime  @default(now()) @map("creado_en")
-  actualizadoEn       DateTime  @updatedAt @map("actualizado_en")
+  cantidadInicial     Int        @map("cantidad_inicial")
+  cantidadDisponible  Int        @map("cantidad_disponible")
+  fechaVencimiento    DateTime?  @map("fecha_vencimiento")
+  precioTotal         Decimal?   @map("precio_total") @db.Decimal(12, 2)
+  precioUnitario      Decimal?   @map("precio_unitario") @db.Decimal(12, 6)
+  moneda              String     @default("PEN")
+  precioPendiente     Boolean    @default(false) @map("precio_pendiente")
+  creadoEn            DateTime   @default(now()) @map("creado_en")
+  actualizadoEn       DateTime   @updatedAt @map("actualizado_en")
 
   movimientos MovimientoAlmacen[]
   consumos    ConsumoProduccion[]
